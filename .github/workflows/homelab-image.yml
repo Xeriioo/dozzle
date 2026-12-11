@@ -1,0 +1,123 @@
+name: Homelab image
+
+# Builds the Beszel-backed fork and pushes it to ghcr. Upstream's own workflows
+# only run on main, tags and pull requests, so none of them fire on this branch.
+
+on:
+  push:
+    branches: [homelab]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: homelab-image
+  cancel-in-progress: true
+
+env:
+  UPSTREAM_VERSION: v11.6.2
+  IMAGE: ghcr.io/xeriioo/dozzle
+
+jobs:
+  go-test:
+    name: Go Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+      - name: Generate dependencies
+        run: just fake-assets certs
+      - name: Vet touched packages
+        run: go vet ./internal/beszel/... ./internal/cli/... ./internal/web/...
+      - name: Test touched packages
+        run: go test -race -count 1 -timeout 120s ./internal/beszel/... ./internal/cli/... ./internal/web/...
+
+  js-test:
+    name: JavaScript Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Typecheck
+        run: bun run typecheck
+      - name: Unit tests
+        if: ${{ !cancelled() }}
+        run: bun run test --run
+
+  image:
+    name: Build and push
+    needs: [go-test, js-test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Agents only accept a hub holding the same shared cert pair as their own
+      # build. Upstream's release pair lives in its secrets, so take it from the
+      # released binary, which embeds it, so this image keeps talking to stock
+      # agents of the same release.
+      - name: Reuse upstream agent certs
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          docker pull --quiet "amir20/dozzle:${UPSTREAM_VERSION}"
+          id="$(docker create "amir20/dozzle:${UPSTREAM_VERSION}")"
+          docker cp "$id:/dozzle" "$work/dozzle"
+          docker rm "$id" > /dev/null
+          python3 - "$work" <<'EOF'
+          import re, subprocess, sys, pathlib
+          work = pathlib.Path(sys.argv[1])
+          data = (work / "dozzle").read_bytes()
+          def blocks(kind):
+              pat = rb"-----BEGIN " + kind + rb"-----\r?\n[A-Za-z0-9+/=\r\n]+?-----END " + kind + rb"-----\r?\n?"
+              return sorted(set(m.group(0) for m in re.finditer(pat, data)))
+          keys, certs = blocks(rb"PRIVATE KEY"), blocks(rb"CERTIFICATE")
+          def pub(args, pem):
+              r = subprocess.run(["openssl", *args], input=pem, capture_output=True)
+              return r.stdout if r.returncode == 0 else None
+          for k in keys:
+              kp = pub(["pkey", "-pubout"], k)
+              for c in certs:
+                  if kp and pub(["x509", "-pubkey", "-noout"], c) == kp:
+                      pathlib.Path("shared_key.pem").write_bytes(k.rstrip(b"\n") + b"\n")
+                      pathlib.Path("shared_cert.pem").write_bytes(c.rstrip(b"\n") + b"\n")
+                      print(f"matched a key and cert among {len(keys)} keys and {len(certs)} certs")
+                      sys.exit(0)
+          sys.exit(f"no matching key and cert among {len(keys)} keys and {len(certs)} certs")
+          EOF
+          rm -rf "$work"
+          openssl x509 -in shared_cert.pem -noout -subject -enddate
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Short sha
+        id: sha
+        run: echo "short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          build-args: TAG=${{ env.UPSTREAM_VERSION }}-beszel-${{ steps.sha.outputs.short }}
+          tags: |
+            ${{ env.IMAGE }}:${{ env.UPSTREAM_VERSION }}-beszel
+            ${{ env.IMAGE }}:beszel
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
