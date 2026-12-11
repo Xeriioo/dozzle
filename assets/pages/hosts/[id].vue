@@ -44,7 +44,7 @@
         <BeszelAlertList v-if="activeAlerts.length" :alerts="activeAlerts" class="mb-6" />
 
         <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-          <div class="order-2 min-w-0 lg:order-1">
+          <div class="min-w-0">
             <div class="mb-4 flex items-center gap-3">
               <h3 class="text-base-content/60 text-xs font-semibold tracking-wide uppercase">
                 {{ $t("beszel.history") }}
@@ -65,8 +65,10 @@
             <BeszelHostCharts :system-id="system.id" :window="window" />
           </div>
 
-          <!-- What the machine is: read-only facts, label left, value right. -->
-          <aside class="order-1 lg:order-2">
+          <!-- What the machine is: read-only facts, label left, value right.
+               Below the charts on a phone, where nine rows would push the
+               history off the first screen. -->
+          <aside>
             <div
               class="border-base-content/15 bg-base-200/40 divide-base-content/10 divide-y rounded-lg border text-sm"
               data-facts
