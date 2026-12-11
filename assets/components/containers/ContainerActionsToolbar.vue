@@ -58,6 +58,12 @@
           <span v-if="unseenAlerts" class="bg-warning ms-auto size-1.5 rounded-full"></span>
         </a>
       </li>
+      <!-- Beszel without Cloud: the rail holds only metrics, and a phone has no strip to open it. -->
+      <li v-else-if="metricsOnly && isMobile">
+        <a @click="openRail('metrics')">
+          <mdi:chart-bar /> {{ $t("cloud-rail.metrics") }}
+        </a>
+      </li>
       <li v-else-if="cloudLinked">
         <a @click="openRail('chat')">
           <mdi:message-outline /> {{ $t("cloud-chat.title") }}
@@ -215,7 +221,7 @@ import MdiNotificationClearAll from "~icons/mdi/notification-clear-all";
 
 const { showSearch } = useSearchFilter();
 const { linked: cloudLinked } = useCloudSurface();
-const { openRail, openCloud } = useCloudRail();
+const { openRail, openCloud, metricsOnly } = useCloudRail();
 const { unseen: unseenAlerts } = useViewAlerts();
 const { hasComplexLogs, timeRange } = useLoggingContext();
 const showDrawer = useDrawer();

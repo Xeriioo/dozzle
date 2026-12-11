@@ -135,13 +135,16 @@
             <span v-else class="text-base font-semibold">{{ $t("cloud-rail.scope-all-hosts") }}</span>
           </div>
           <p class="text-base-content/60 text-xs">
+            <!-- Beszel measures the machine itself, not a sum of its containers. -->
             <template v-if="current">
               {{ $t("cloud-rail.metrics-whole-host") }} ·
-              {{ $t("cloud-rail.metrics-containers-summed", { n: current.containers }) }}
+              <template v-if="beszel">{{ $t("cloud-rail.metrics-beszel-source") }}</template>
+              <template v-else>{{ $t("cloud-rail.metrics-containers-summed", { n: current.containers }) }}</template>
             </template>
             <template v-else>
               {{ $t("label.host-count", hosts.length) }} ·
-              {{ $t("cloud-rail.metrics-containers-summed", { n: totalContainers }) }}
+              <template v-if="beszel">{{ $t("cloud-rail.metrics-beszel-source") }}</template>
+              <template v-else>{{ $t("cloud-rail.metrics-containers-summed", { n: totalContainers }) }}</template>
             </template>
           </p>
         </div>
@@ -253,7 +256,7 @@
           <h4 class="text-base-content/60 text-xs font-semibold tracking-wide uppercase">
             {{ $t("cloud-rail.metrics-top") }}
           </h4>
-          <MetricTabs v-model="topRank" :metrics="metrics" class="ms-auto" />
+          <MetricTabs v-model="topRank" :metrics="topMetrics" class="ms-auto" />
         </div>
         <div class="border-base-content/15 bg-base-200/40 rounded-lg border p-1" data-top>
           <component
@@ -574,9 +577,13 @@ const metrics = computed<Metric[]>(() => {
     ...(has((p) => p.diskRead ?? p.diskWrite) ? (["disk"] as const) : []),
   ];
 });
-watch(metrics, (available) => {
+// Beszel reads a machine's disks but not a container's, so its top list has no
+// Disk tab: every row would read zero.
+const beszel = !!config.beszelMetrics;
+const topMetrics = computed<Metric[]>(() => (beszel ? metrics.value.filter((m) => m !== "disk") : metrics.value));
+watch([metrics, topMetrics], ([available, forTop]) => {
   if (!available.includes(hostRank.value)) hostRank.value = "cpu";
-  if (!available.includes(topRank.value)) topRank.value = "cpu";
+  if (!forTop.includes(topRank.value)) topRank.value = "cpu";
 });
 
 const hostRank = ref<Metric>("cpu");
