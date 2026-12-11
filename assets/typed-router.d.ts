@@ -87,6 +87,20 @@ declare module 'vue-router/auto-routes' {
       { name: ParamValue<false> },
       | never
     >,
+    '/hosts/': RouteRecordInfo<
+      '/hosts/',
+      '/hosts',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/hosts/[id]': RouteRecordInfo<
+      '/hosts/[id]',
+      '/hosts/:id',
+      { id: ParamValue<true> },
+      { id: ParamValue<false> },
+      | never
+    >,
     '/login': RouteRecordInfo<
       '/login',
       '/login',
@@ -297,6 +311,22 @@ declare module 'vue-router/auto-routes' {
         | never
       pathParamNames:
         | 'name'
+    }
+    'assets/pages/hosts/index.vue': {
+      routes:
+        | '/hosts/'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'assets/pages/hosts/[id].vue': {
+      routes:
+        | '/hosts/[id]'
+      views:
+        | never
+      pathParamNames:
+        | 'id'
     }
     'assets/pages/login.vue': {
       routes:

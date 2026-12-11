@@ -829,6 +829,7 @@ cloud-rail:
   metrics-hosts-empty: Cloud n'a pas encore d'historique pour ces hôtes. Il se remplit à mesure que les statistiques arrivent.
   metrics-whole-host: Hôte entier
   metrics-containers-summed: "{n} conteneurs additionnés"
+  metrics-beszel-source: Totaux de l'hôte selon Beszel
   metrics-cpu-avg-host: CPU · moy. par hôte
   metrics-hosts: Hôtes
   metrics-hot: Pic de CPU au-dessus de 90 %
@@ -1375,3 +1376,65 @@ removed-container:
   cloud-keeps: "Dozzle Cloud conserve les journaux des conteneurs supprimés."
   stats-connect: "Connectez Dozzle Cloud pour garder les stats"
   load-failed: "Impossible de charger les journaux depuis Dozzle Cloud."
+beszel:
+  nav: Machines
+  title: Machines
+  subtitle: "Ce que Beszel mesure sur chaque machine : usage, historique et alertes."
+  disabled: Aucun hub Beszel configuré
+  disabled-hint: "Renseignez DOZZLE_BESZEL_URL et ses identifiants pour voir vos machines ici."
+  loading: Chargement…
+  failed: Beszel injoignable
+  failed-hint: "Le hub n'a pas répondu. Dozzle réessaie toutes les 30 secondes."
+  failed-stale: "Beszel n'a pas répondu au dernier rafraîchissement. Ces chiffres peuvent être périmés."
+  retry: Réessayer
+  empty: Aucune machine
+  empty-hint: "Beszel ne partage aucun système avec ce compte, ou aucun ne correspond à un hôte que vous voyez."
+  unreachable: Beszel ne joint plus l'agent de cette machine.
+  not-found: Machine introuvable
+  not-found-hint: "Elle n'est plus dans Beszel, ou vous ne pouvez pas la voir."
+  view-containers: Conteneurs
+  history: Historique
+  history-failed: Impossible de charger l'historique depuis Beszel.
+  history-empty: Beszel n'a pas encore de mesures sur cette période.
+  window-1h: 1 h
+  window-24h: 24 h
+  window-7d: 7 j
+  window-30d: 30 j
+  agent: Agent
+  memory: Mémoire
+  swap: Swap
+  temp: Temp.
+  temp-hottest: Capteur le plus chaud
+  load-1m: Charge (1 min)
+  gpu: GPU
+  hostname: Nom d'hôte
+  cpu-model: Processeur
+  cores: Cœurs / threads
+  kernel: Noyau
+  arch: Architecture
+  status:
+    up: En ligne
+    down: Hors ligne
+    paused: En pause
+    pending: En attente
+  alerts-active: Aucune alerte active | 1 alerte active | {count} alertes actives
+  alerts-history: Alertes récentes
+  no-alerts: Rien ne s'est déclenché ces 30 derniers jours.
+  alerts-ownership-note: "Les règles d'alerte appartiennent à un utilisateur Beszel : cette liste montre celles du compte utilisé par Dozzle, plus toute machine que Beszel ne joint plus."
+  alert-derived: Beszel a perdu le contact avec l'agent.
+  alert-status-rule: Machine hors ligne
+  alert-threshold: Au-dessus de
+  alert-resolved: Résolue
+  alert-firing: En cours
+  alert-name:
+    status: Statut
+    cpu: CPU
+    memory: Mémoire
+    disk: Disque
+    temperature: Température
+    bandwidth: Bande passante
+    load1: Charge 1 min
+    load5: Charge 5 min
+    load15: Charge 15 min
+    gpu: GPU
+    swap: Swap

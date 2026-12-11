@@ -337,6 +337,7 @@ cloud-rail:
   metrics-hosts-empty: Cloud has no history for these hosts yet. It fills in as stats arrive.
   metrics-whole-host: Whole host
   metrics-containers-summed: "{n} containers summed"
+  metrics-beszel-source: Host totals from Beszel
   metrics-cpu-avg-host: CPU · avg host
   metrics-hosts: Hosts
   metrics-hot: CPU peaked over 90%
@@ -1383,3 +1384,65 @@ removed-container:
   cloud-keeps: "Dozzle Cloud keeps logs of removed containers."
   stats-connect: "Connect Dozzle Cloud to keep stats"
   load-failed: "Could not load the logs from Dozzle Cloud."
+beszel:
+  nav: Machines
+  title: Machines
+  subtitle: "What Beszel measures on each machine: usage, history and alerts."
+  disabled: No Beszel hub configured
+  disabled-hint: "Set DOZZLE_BESZEL_URL and its credentials to see your machines here."
+  loading: Loading…
+  failed: Could not reach Beszel
+  failed-hint: "The hub did not answer. Dozzle keeps trying every 30 seconds."
+  failed-stale: "Beszel did not answer the last refresh. These numbers may be out of date."
+  retry: Try again
+  empty: No machines
+  empty-hint: "Beszel shares no system with this account, or none maps to a host you can see."
+  unreachable: Beszel cannot reach this machine's agent.
+  not-found: Machine not found
+  not-found-hint: "It is not in Beszel any more, or you cannot see it."
+  view-containers: Containers
+  history: History
+  history-failed: Could not load the history from Beszel.
+  history-empty: Beszel has no samples for this window yet.
+  window-1h: 1h
+  window-24h: 24h
+  window-7d: 7d
+  window-30d: 30d
+  agent: Agent
+  memory: Memory
+  swap: Swap
+  temp: Temp
+  temp-hottest: Hottest sensor
+  load-1m: Load (1 min)
+  gpu: GPU
+  hostname: Hostname
+  cpu-model: CPU
+  cores: Cores / threads
+  kernel: Kernel
+  arch: Architecture
+  status:
+    up: Up
+    down: Down
+    paused: Paused
+    pending: Pending
+  alerts-active: No active alerts | 1 active alert | {count} active alerts
+  alerts-history: Recent alerts
+  no-alerts: Nothing fired in the last 30 days.
+  alerts-ownership-note: "Alert rules belong to a Beszel user: this list shows the rules of the account Dozzle signs in with, plus any machine Beszel cannot reach."
+  alert-derived: Beszel has lost contact with the agent.
+  alert-status-rule: Machine went down
+  alert-threshold: Above
+  alert-resolved: Resolved
+  alert-firing: Firing
+  alert-name:
+    status: Status
+    cpu: CPU
+    memory: Memory
+    disk: Disk
+    temperature: Temperature
+    bandwidth: Bandwidth
+    load1: Load 1m
+    load5: Load 5m
+    load15: Load 15m
+    gpu: GPU
+    swap: Swap
