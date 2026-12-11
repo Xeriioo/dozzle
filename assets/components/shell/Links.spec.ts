@@ -22,7 +22,7 @@ vi.mock("@/composable/cloud/cloudSurface", () => ({ useCloudSurface: () => ({ li
 vi.mock("@/composable/cloud/recentAlerts", () => ({
   useRecentAlerts: () => ({ unseen, fetchRecentAlerts: vi.fn(), refreshRecentAlerts: vi.fn() }),
 }));
-vi.mock("@/composable/cloud/cloudRail", () => ({ useCloudRail: () => ({ available: railAvailable, openCloud }) }));
+vi.mock("@/composable/cloud/cloudRail", () => ({ useCloudRail: () => ({ available: railAvailable, shown: railAvailable, openCloud }) }));
 vi.mock("@/composable/ui/media", () => ({
   get isMobile() {
     return mobile;

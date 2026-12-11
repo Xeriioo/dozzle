@@ -24,7 +24,7 @@ vi.mock("@/stores/config", () => ({
 vi.mock("@/composable/cloud/cloudSurface", () => ({ useCloudSurface: () => ({ canLink }) }));
 vi.mock("@/composable/cloud/cloudRail", () => ({
   RAIL_WIDTH: 48,
-  useCloudRail: () => ({ panel: ref(), available, toggleRail: vi.fn(), hideRail: vi.fn() }),
+  useCloudRail: () => ({ panel: ref(), available, shown: available, toggleRail: vi.fn(), hideRail: vi.fn() }),
   useRailItems: (dots: MaybeRefOrGetter<boolean>) => {
     railDots.push(dots);
     return computed(() => [
