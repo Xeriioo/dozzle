@@ -6,7 +6,7 @@ vi.mock("@/stores/config", () => ({
   withBase: (path: string) => path,
 }));
 
-import { beszelAlertLabel, beszelAlertUnit, beszelUptime, hottestSensor } from "./beszelHosts";
+import { beszelAlertLabel, beszelAlertUnit, beszelDiskName, beszelUptime, hottestSensor } from "./beszelHosts";
 
 describe("beszelHosts helpers", () => {
   test("uptime keeps the two largest units", () => {
@@ -15,6 +15,12 @@ describe("beszelHosts helpers", () => {
     expect(beszelUptime(59 * 60)).toBe("59m");
     expect(beszelUptime(3 * 3600 + 120)).toBe("3h 2m");
     expect(beszelUptime(9 * 86400 + 5 * 3600 + 60)).toBe("9d 5h");
+  });
+
+  test("pool UUIDs are cut to their first block", () => {
+    expect(beszelDiskName("3badd5dd-6166-45d5-80fe-70ce50a04264")).toBe("3badd5dd");
+    expect(beszelDiskName("/")).toBe("/");
+    expect(beszelDiskName("data")).toBe("data");
   });
 
   test("hottest sensor wins", () => {

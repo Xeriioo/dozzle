@@ -187,6 +187,13 @@ export function beszelUptime(secs?: number): string | undefined {
   return `${m}m`;
 }
 
+// A btrfs or ZFS pool is named by its UUID, which says nothing past the first
+// block and pushes everything else off a card. Paths and labels stay whole.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function beszelDiskName(name: string): string {
+  return UUID.test(name) ? name.slice(0, 8) : name;
+}
+
 /** The hottest sensor, which is the one worth a look. */
 export function hottestSensor(temps?: Record<string, number>): { name: string; value: number } | undefined {
   let best: { name: string; value: number } | undefined;

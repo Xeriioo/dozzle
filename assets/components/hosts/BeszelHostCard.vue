@@ -26,22 +26,17 @@
       </span>
     </div>
 
-    <!-- Plain facts, muted, one line that wraps. -->
-    <div class="text-base-content/50 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums">
+    <!-- Plain facts, muted. Spaced rather than dotted, so a wrap never leaves a
+         separator hanging at the end of a line. -->
+    <div class="text-base-content/50 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">
       <span v-if="system.details?.os" class="truncate">{{ system.details.os }}</span>
-      <template v-if="uptime">
-        <span class="text-base-content/25">·</span>
-        <span>
-          {{ $t("label.uptime") }}
-          <span class="text-base-content/80 font-mono [word-spacing:-0.4ch]">{{ uptime }}</span>
-        </span>
-      </template>
-      <template v-if="system.agentVersion">
-        <span class="text-base-content/25">·</span>
-        <span>
-          {{ $t("beszel.agent") }} <span class="text-base-content/80 font-mono">{{ system.agentVersion }}</span>
-        </span>
-      </template>
+      <span v-if="uptime">
+        {{ $t("label.uptime") }}
+        <span class="text-base-content/80 font-mono [word-spacing:-0.4ch]">{{ uptime }}</span>
+      </span>
+      <span v-if="system.agentVersion">
+        {{ $t("beszel.agent") }} <span class="text-base-content/80 font-mono">{{ system.agentVersion }}</span>
+      </span>
     </div>
 
     <!-- A machine Beszel cannot reach has no current numbers: one line in the
@@ -94,7 +89,7 @@
 </template>
 
 <script lang="ts" setup>
-import { beszelUptime, hottestSensor, type BeszelSystem } from "@/composable/hosts/beszelHosts";
+import { beszelDiskName, beszelUptime, hottestSensor, type BeszelSystem } from "@/composable/hosts/beszelHosts";
 import { formatBytes, formatRate } from "@/utils/format";
 
 const { system, alertCount = 0 } = defineProps<{ system: BeszelSystem; alertCount?: number }>();
@@ -148,11 +143,12 @@ const meters = computed<Meter[]>(() => {
   if (fullest?.total) {
     out.push({
       key: "disk",
-      label: disks.length > 1 ? `${t("label.disk")} ${fullest.name}` : t("label.disk"),
+      // The card is too narrow for a name next to the numbers; the title lists them all.
+      label: t("label.disk"),
       percent: (fullest.used / fullest.total) * 100,
       value: bytes(fullest.used),
       limit: bytes(fullest.total),
-      title: disks.map((d) => `${d.name} ${bytes(d.used)} / ${bytes(d.total)}`).join("\n"),
+      title: disks.map((d) => `${beszelDiskName(d.name)} ${bytes(d.used)} / ${bytes(d.total)}`).join("\n"),
     });
   } else {
     out.push({ key: "disk", label: t("label.disk"), percent: system.diskPct, value: pct(system.diskPct) });

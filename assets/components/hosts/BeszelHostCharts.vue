@@ -52,6 +52,7 @@
 import { formatBucket, ioChart, levelChart, type Chart, type ChartContext } from "@/composable/cloud/metricCharts";
 import { hoverSpan, spanMiddle, useMetricsClock, windowClock, type MetricsHover } from "@/composable/cloud/metricsTime";
 import {
+  beszelDiskName,
   fetchBeszelHistory,
   type BeszelHistory,
   type BeszelPoint,
@@ -166,7 +167,7 @@ const charts = computed<Chart[]>(() => {
         points,
         ctx,
         `disk-${name}`,
-        `${t("label.disk")} ${name}`,
+        `${t("label.disk")} ${beszelDiskName(name)}`,
         "text-warning",
         bytes,
         (p) => p.disks?.[name]?.[0] ?? 0,
@@ -222,6 +223,8 @@ const charts = computed<Chart[]>(() => {
         (v) => `${v.toFixed(0)}°C`,
         hottest,
         () => undefined,
+        // Against 100°C, so a steady 50 reads as half way rather than a full wall.
+        { of: (p) => ({ percent: Math.min(100, hottest(p)) }), label: "" },
       ),
     );
   }

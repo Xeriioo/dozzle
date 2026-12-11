@@ -32,7 +32,7 @@
           <router-link
             v-if="dozzleHost"
             :to="{ name: '/host/[id]', params: { id: dozzleHost } }"
-            class="btn btn-sm shrink-0"
+            class="btn btn-sm border-base-content/20 shrink-0"
             data-host-containers
           >
             <mdi:docker class="size-4" />
@@ -72,7 +72,7 @@
               data-facts
             >
               <div v-for="fact in facts" :key="fact.label" class="flex items-baseline justify-between gap-3 px-4 py-2">
-                <span class="text-base-content/60 shrink-0">{{ fact.label }}</span>
+                <span class="text-base-content/60 max-w-1/2 shrink-0 truncate" :title="fact.label">{{ fact.label }}</span>
                 <span class="min-w-0 truncate text-end font-mono text-xs" :title="fact.value">{{ fact.value }}</span>
               </div>
             </div>
@@ -88,6 +88,7 @@ import BeszelAlertList from "@/components/hosts/BeszelAlertList.vue";
 import BeszelHostCharts from "@/components/hosts/BeszelHostCharts.vue";
 import {
   BESZEL_WINDOWS,
+  beszelDiskName,
   beszelUptime,
   hottestSensor,
   useBeszelHosts,
@@ -133,7 +134,10 @@ const facts = computed(() => {
     { label: t("beszel.temp"), value: hot ? `${hot.value.toFixed(0)}°C · ${hot.name}` : "" },
   ];
   for (const disk of latest?.disks ?? []) {
-    rows.push({ label: `${t("label.disk")} ${disk.name}`, value: `${bytes(disk.used)} / ${bytes(disk.total)}` });
+    rows.push({
+      label: `${t("label.disk")} ${beszelDiskName(disk.name)}`,
+      value: `${bytes(disk.used)} / ${bytes(disk.total)}`,
+    });
   }
   for (const gpu of latest?.gpus ?? []) {
     rows.push({ label: gpu.name, value: `${gpu.usage.toFixed(0)}%` });
