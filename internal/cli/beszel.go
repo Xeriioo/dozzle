@@ -34,6 +34,7 @@ func withBeszel(ctx context.Context, args Args, hostService web.HostService, hoo
 	hooks.GetContainerMetrics = provider.GetContainerMetrics
 	hooks.GetHostMetrics = provider.GetHostMetrics
 	hooks.BeszelMetrics = true
+	hooks.Beszel = provider
 
 	go func() {
 		ctx, cancel := context.WithTimeout(ctx, 30*time.Second)

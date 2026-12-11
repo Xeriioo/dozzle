@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/amir20/dozzle/internal/auth"
+	"github.com/amir20/dozzle/internal/beszel"
 	"github.com/amir20/dozzle/internal/cache"
 	"github.com/amir20/dozzle/internal/cloud"
 	"github.com/amir20/dozzle/internal/container"
@@ -146,6 +147,8 @@ type CloudHooks struct {
 	// BeszelMetrics is true when the two metrics hooks read from a Beszel hub
 	// instead of Cloud, so the page shows them without a linked account.
 	BeszelMetrics bool
+	// Beszel answers the hosts page. Nil when no Beszel hub is configured.
+	Beszel *beszel.Provider
 
 	// Chat runs one assistant turn. The handler passes the principal it
 	// resolved from the request, so cloud's tool calls for that turn execute
@@ -415,6 +418,9 @@ func createRouter(h *handler) *chi.Mux {
 
 				// Releases API
 				r.Get("/releases", h.getReleases)
+
+				// Beszel hosts page (read only, mounted only with a hub)
+				h.beszelRoutes(r)
 
 				// Cloud API
 				r.Route("/cloud", func(r chi.Router) {

@@ -29,6 +29,7 @@ type fakeHub struct {
 	t        *testing.T
 	systems  map[string]string // name to id
 	records  map[string][]map[string]any
+	raw      map[string][]map[string]any // whole items returned as is
 	logins   atomic.Int32
 	tokens   atomic.Int32
 	mu       sync.Mutex
@@ -38,7 +39,7 @@ type fakeHub struct {
 }
 
 func newFakeHub(t *testing.T) (*fakeHub, *httptest.Server) {
-	hub := &fakeHub{t: t, systems: map[string]string{}, records: map[string][]map[string]any{}}
+	hub := &fakeHub{t: t, systems: map[string]string{}, records: map[string][]map[string]any{}, raw: map[string][]map[string]any{}}
 	srv := httptest.NewServer(hub)
 	t.Cleanup(srv.Close)
 	return hub, srv
@@ -80,15 +81,17 @@ func (h *fakeHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.mu.Unlock()
 
 		items := []map[string]any{}
-		if collection == "systems" && !guest {
+		if raw, ok := h.raw[collection]; ok && !guest {
+			items = append(items, raw...)
+		} else if collection == "systems" && !guest {
 			for name, id := range h.systems {
 				items = append(items, map[string]any{"id": id, "name": name})
 			}
 		}
 		for _, rec := range h.records[collection] {
-			if strings.Contains(filter, fmt.Sprintf("system='%s'", rec["system"])) &&
-				strings.Contains(filter, fmt.Sprintf("type='%s'", rec["type"])) {
-				items = append(items, map[string]any{"created": rec["created"], "stats": rec["stats"]})
+			bySystem := !strings.Contains(filter, "system=") || strings.Contains(filter, fmt.Sprintf("system='%s'", rec["system"]))
+			if bySystem && strings.Contains(filter, fmt.Sprintf("type='%s'", rec["type"])) {
+				items = append(items, map[string]any{"system": rec["system"], "created": rec["created"], "stats": rec["stats"]})
 			}
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"items": items})
