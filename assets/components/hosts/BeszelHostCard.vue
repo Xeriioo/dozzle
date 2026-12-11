@@ -51,12 +51,19 @@
 
     <template v-else>
       <div class="grid grid-cols-2 gap-x-4 gap-y-3">
-        <div v-for="meter in meters" :key="meter.key" class="flex min-w-0 flex-col gap-1.5" :title="meter.title">
+        <div
+          v-for="meter in meters"
+          :key="meter.key"
+          class="@container flex min-w-0 flex-col gap-1.5"
+          :title="meter.title ?? (meter.limit ? `${meter.value} / ${meter.limit}` : undefined)"
+        >
           <div class="flex items-baseline justify-between gap-2 text-xs">
             <span class="text-base-content/60 truncate">{{ meter.label }}</span>
             <span class="shrink-0 font-mono tabular-nums">
               <span class="font-semibold">{{ meter.value }}</span>
-              <span v-if="meter.limit" class="text-base-content/40"> / {{ meter.limit }}</span>
+              <!-- On a phone the limit would push the label out; the bar and
+                   the title still say how full it is. -->
+              <span v-if="meter.limit" class="text-base-content/40 hidden @[10rem]:inline"> / {{ meter.limit }}</span>
             </span>
           </div>
           <div class="bg-base-content/10 h-1.5 w-full overflow-hidden rounded-full">
