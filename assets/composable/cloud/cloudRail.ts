@@ -77,21 +77,29 @@ export function useViewAlerts() {
  */
 export function useRailItems(dots: MaybeRefOrGetter<boolean> = true) {
   const { t } = useI18n();
+  const { metricsOnly } = useCloudRail();
   const { unseen: unseenAlerts } = useViewAlerts();
   // Asks Cloud once per scope, so only a surface that is showing the tabs asks.
-  const unseenFindings = useUnseenFindings(dots);
+  const unseenFindings = useUnseenFindings(() => toValue(dots) && !metricsOnly.value);
 
-  return computed(() => [
+  return computed(() => {
+    const items = railItems((key) => t(key), unseenFindings.value, unseenAlerts.value);
+    return metricsOnly.value ? items.filter((i) => i.id === "metrics") : items;
+  });
+}
+
+function railItems(t: (key: string) => string, unseenFindings: boolean, unseenAlerts: boolean) {
+  return [
     {
       id: "findings" as const,
       label: t("cloud-rail.findings"),
       icon: mdiLightbulbOnOutline,
-      dot: unseenFindings.value,
+      dot: unseenFindings,
     },
-    { id: "alerts" as const, label: t("cloud-rail.alerts"), icon: mdiBellRingOutline, dot: unseenAlerts.value },
+    { id: "alerts" as const, label: t("cloud-rail.alerts"), icon: mdiBellRingOutline, dot: unseenAlerts },
     { id: "chat" as const, label: t("cloud-rail.chat"), icon: mdiMessageOutline, dot: false },
     { id: "metrics" as const, label: t("cloud-rail.metrics"), icon: mdiChartLine, dot: false },
-  ]);
+  ];
 }
 
 export function useCloudRail() {
@@ -102,6 +110,11 @@ export function useCloudRail() {
   // where no viewer is mounted. A question across every container is still a
   // question, and the home page is where people ask it.
   const available = computed(() => linked.value);
+  // With a Beszel hub behind the metrics hooks, the metrics panel works on an
+  // unlinked instance too, and it is the only panel offered there.
+  const metricsOnly = computed(() => !linked.value && !!config.beszelMetrics);
+  /** Whether the drawer and its tabs are offered at all. */
+  const shown = computed(() => available.value || metricsOnly.value);
 
   // The strip is how people find Cloud at all, so it stays on screen beside the
   // logs; the panels it opens live in the drawer. Hidden is a preference, and
@@ -144,6 +157,7 @@ export function useCloudRail() {
   /** Opens the panel that most needs reading: alerts when something fired that
    *  has not been seen, otherwise wherever the reader was last. */
   function openCloud(unseenAlerts: boolean) {
+    if (metricsOnly.value) return openRail("metrics");
     openRail(unseenAlerts ? "alerts" : lastPanel.value);
   }
 
@@ -158,6 +172,8 @@ export function useCloudRail() {
   return {
     panel,
     available,
+    metricsOnly,
+    shown,
     mounted,
     collapsed,
     railOffset,

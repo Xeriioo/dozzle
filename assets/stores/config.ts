@@ -40,6 +40,8 @@ export interface Config {
   // Null when this instance is not linked. Inlined so the page does not spend a
   // round trip asking, since everything else cloud-shaped waits on `linked`.
   cloudConfig?: CloudConfig | null;
+  // The metrics panels read from a Beszel hub, so they show without a link.
+  beszelMetrics?: boolean;
   disableAvatars: boolean;
   disableSetupWizard: boolean;
   releaseCheckMode: "automatic" | "manual";

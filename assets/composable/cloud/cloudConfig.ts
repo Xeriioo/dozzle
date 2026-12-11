@@ -72,7 +72,10 @@ const isPro = computed(() => {
   if (!plan) return false;
   return plan.paid ?? ["pro", "team"].includes(plan.name.toLowerCase());
 });
-const metricsLookbackHours = computed(() => cloudStatus.value?.plan.metrics_lookback_hours ?? (isPro.value ? 720 : 24));
+// A Beszel hub keeps a week at least, which is all the server ever asks for.
+const metricsLookbackHours = computed(() =>
+  config.beszelMetrics ? 168 : (cloudStatus.value?.plan.metrics_lookback_hours ?? (isPro.value ? 720 : 24)),
+);
 
 function clearCloudState() {
   cloudConfig.value = null;

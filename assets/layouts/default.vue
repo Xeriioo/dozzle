@@ -1,7 +1,7 @@
 <template>
   <!-- Behind an open cloud panel the page is inert, so Tab stays in the panel and
        the rail that is its tab bar. Toasts and the rail live outside this div. -->
-  <div :inert="(railAvailable && !!cloudPanel) || undefined">
+  <div :inert="(railShown && !!cloudPanel) || undefined">
     <MobileTabBar v-if="showTabBar" @search="showFuzzySearch" />
     <Splitpanes :rtl="isRtl" @resized="onResized($event)">
       <Pane :min-size="navMinSize" :size="navSize" v-if="navVisible">
@@ -42,7 +42,7 @@
   </div>
   <!-- Before the rail, so at the same layer the rail stays on top: the drawer
        slides out from behind it. -->
-  <CloudDrawer v-if="railAvailable" />
+  <CloudDrawer v-if="railShown" />
   <CloudRail v-if="railMounted" />
   <CloudRailHandle v-else-if="railCollapsed" />
   <WelcomeModal v-if="cloudSurfaceMounted" />
@@ -99,6 +99,8 @@ const ContainerLog = defineAsyncComponent(() => import("@/components/views/Conta
 const {
   panel: cloudPanel,
   available: railAvailable,
+  metricsOnly: railMetricsOnly,
+  shown: railShown,
   mounted: railMounted,
   collapsed: railCollapsed,
   railOffset,
@@ -111,8 +113,10 @@ const {
 // (the rail, the chord, a toolbar, a log row's menu) comes through here, so this
 // is the one gate on where the panels can show.
 watch(cloudPanel, (next, prev) => {
-  if (!next || prev) return;
-  if (!railAvailable.value) return closeRail();
+  if (!next) return;
+  // Without a link only the metrics panel has something to read from.
+  if (!railAvailable.value && !(railMetricsOnly.value && next === "metrics")) return closeRail();
+  if (prev) return;
   // The app's drawer is modal and would sit over the panel, so opening one
   // closes it, and that close goes through its guard: a half-built alert form
   // asks before it is thrown away.
@@ -121,7 +125,7 @@ watch(cloudPanel, (next, prev) => {
   drawer.value?.close();
 });
 // Unlinking cloud leaves the panels with nothing to show.
-watch(railAvailable, (ok) => ok || closeRail());
+watch(railShown, (ok) => ok || closeRail());
 
 const modal = ref<HTMLDialogElement>();
 const { open, openSearch: showFuzzySearch, closeSearch } = useFuzzySearch();

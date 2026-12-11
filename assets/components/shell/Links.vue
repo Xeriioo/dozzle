@@ -11,7 +11,7 @@
     <!-- A phone has no rail, so once linked this is how Cloud is reached from any
          page. It opens on alerts when one fired unseen, else where the reader left off. -->
     <button
-      v-else-if="railAvailable"
+      v-else-if="railShown"
       type="button"
       class="btn btn-circle btn-sm relative"
       :aria-label="$t('cloud.title')"
@@ -31,7 +31,7 @@ const { canLink: canLinkCloud, linked: cloudLinked } = useCloudSurface();
 // search). The log views do not, so the dot there is as fresh as the last of
 // those pages. Without a cloud link there is nothing to remember and nothing to poll.
 const { unseen: unseenAlerts, fetchRecentAlerts, refreshRecentAlerts } = useRecentAlerts();
-const { available: railAvailable, openCloud } = useCloudRail();
+const { shown: railShown, openCloud } = useCloudRail();
 
 onMounted(() => fetchRecentAlerts());
 

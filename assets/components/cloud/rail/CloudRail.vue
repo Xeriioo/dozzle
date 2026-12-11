@@ -26,7 +26,7 @@
     <!-- Not linked: the one way in, muted, where the panels would be. -->
     <CloudLinkPopover v-else-if="canLink" placement="right-start" icon-class="size-5" :trigger-class="TRIGGER" />
 
-    <div v-if="available" class="relative flex flex-col gap-1">
+    <div v-if="shown" class="relative flex flex-col gap-1">
       <!-- One highlight that moves between the icons, rather than one per icon. -->
       <span
         v-if="active !== -1"
@@ -102,7 +102,7 @@ const STEP = 36;
 // ghost square as every other icon here, not the header's filled circle.
 const TRIGGER = "icon-btn btn btn-ghost btn-square btn-sm hover:text-base-content relative";
 
-const { panel, available, toggleRail, hideRail } = useCloudRail();
+const { panel, available, shown, toggleRail, hideRail } = useCloudRail();
 const { canLink } = useCloudSurface();
 // Only a linked strip asks Cloud for the findings dot; unlinked there are no panels to dot.
 const items = useRailItems(available);
