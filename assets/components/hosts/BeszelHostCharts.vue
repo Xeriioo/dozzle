@@ -96,7 +96,8 @@ watch(
 
 const view = computed(() => {
   const points = history.value?.points ?? [];
-  if (points.length < 2) return undefined;
+  // A young hub has a single 8h record for the 30d window: still a real sample.
+  if (!points.length) return undefined;
   return { points, from: points[0].t, to: points.at(-1)!.t + (history.value?.step ?? 0) };
 });
 
