@@ -234,6 +234,7 @@ func (h *handler) executeTemplate(w http.ResponseWriter, req *http.Request) {
 		// nothing cloud-shaped started until two round trips after first paint.
 		// It comes out of memory here, so the shell may as well carry it.
 		config["cloudConfig"] = h.cloudConfigPayload()
+		config["beszelMetrics"] = h.config.Cloud.BeszelMetrics
 		config["dataPersisted"] = profile.Persisted()
 		// The page counts what only the browser sees and POSTs it; this keeps it from
 		// ever doing so under --no-analytics.

@@ -143,6 +143,9 @@ type CloudHooks struct {
 	// GetHostMetrics reads back the same stats summed per host, for every host
 	// on the instance. Nil when cloud is not wired.
 	GetHostMetrics func(ctx context.Context, q cloud.HostMetricsQuery) (*cloud.HostMetricResult, error)
+	// BeszelMetrics is true when the two metrics hooks read from a Beszel hub
+	// instead of Cloud, so the page shows them without a linked account.
+	BeszelMetrics bool
 
 	// Chat runs one assistant turn. The handler passes the principal it
 	// resolved from the request, so cloud's tool calls for that turn execute

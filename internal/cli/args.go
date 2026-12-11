@@ -68,6 +68,10 @@ type Args struct {
 	Namespace              []string            `arg:"env:DOZZLE_NAMESPACE" help:"sets the namespace to use in k8s"`
 	CertPath               string              `arg:"--cert,env:DOZZLE_CERT" default:"dozzle_cert.pem" help:"path to custom TLS certificate"`
 	KeyPath                string              `arg:"--key,env:DOZZLE_KEY" default:"dozzle_key.pem" help:"path to custom TLS key"`
+	BeszelURL              string              `arg:"--beszel-url,env:DOZZLE_BESZEL_URL" help:"reads host and container metrics history from this Beszel hub, such as http://beszel:8090."`
+	BeszelEmail            string              `arg:"--beszel-email,env:DOZZLE_BESZEL_EMAIL" help:"sets the Beszel user Dozzle signs in as. Give it read-only access to the systems to show."`
+	BeszelPassword         string              `arg:"--beszel-password,env:DOZZLE_BESZEL_PASSWORD" help:"sets that Beszel user's password."`
+	BeszelHosts            string              `arg:"--beszel-hosts,env:DOZZLE_BESZEL_HOSTS" help:"maps Dozzle host names to Beszel system names, such as host-a=system-a,host-b=system-b. Empty matches them by name."`
 	Healthcheck            *HealthcheckCmd     `arg:"subcommand:healthcheck" help:"checks if the server is running"`
 	Generate               *GenerateCmd        `arg:"subcommand:generate" help:"generates a configuration file for simple auth"`
 	GenerateCerts          *GenerateCertsCmd   `arg:"subcommand:generate-certs" help:"generates a unique certificate and key for agent connections"`

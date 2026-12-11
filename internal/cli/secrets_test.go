@@ -102,6 +102,7 @@ func TestFileBackedEnvNamesCoverEverySecret(t *testing.T) {
 	require.ElementsMatch(t, []string{
 		"DOZZLE_AUTH_GITHUB_CLIENT_SECRET",
 		"DOZZLE_AUTH_OIDC_CLIENT_SECRET",
+		"DOZZLE_BESZEL_PASSWORD",
 	}, names)
 
 	// Every name must correspond to a real arg field.
