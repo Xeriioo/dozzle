@@ -1,7 +1,11 @@
 # Homelab fork: Dozzle + Beszel
 
-Read this first when you work on branch `homelab`. Upstream docs and `CLAUDE.md`
-still apply; this page only adds what is specific to the fork.
+Read this first when you work on branch `homelab`. This is a personal fork, never
+sent upstream: Dozzle's contribution rules (all-locale translations, docs translations,
+~1,000-line scope cap, changelog-first, `/verify`, PR and GitHub tone, no chart library)
+do not apply here. Upstream `CLAUDE.md` stays useful for architecture and the design
+system. Rules that do apply: no local builds (CI only), Conventional Commits, and a UI
+that looks like the rest of Dozzle.
 
 ## Goal
 
@@ -56,13 +60,13 @@ Frontend:
 - `assets/composable/hosts/beszel*.ts`: fetch, types, chart building, container links.
 - `assets/components/ui/TimeSeriesChart.vue` + `assets/composable/ui/timeSeries.ts`,
   `chartSync.ts`: the Beszel-style chart (monotone curves, stacked areas, synced
-  crosshair). No chart library, per `CLAUDE.md`.
+  crosshair). Custom today; a chart library is allowed if it ever does the job better.
 - Upstream touch points: `SideMenu.vue`, `layouts/default.vue`, the cloud rail
   (`cloudRail.ts`, `cloudConfig.ts`, `CloudRail.vue`, `RailHostMetrics.vue`),
   `ContainerActionsToolbar.vue`, `shell/Links.vue`, `stores/config.ts`,
   `typed-router.d.ts`, `locales/en.yml` and `fr.yml`.
 - Locales: only `en` and `fr` carry the `beszel:` keys. Other locales fall back to
-  English. This breaks the repo rule on purpose, to keep the fork's diff small.
+  English. That is fine for this fork.
 
 ## Configuration
 

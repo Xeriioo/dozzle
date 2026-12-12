@@ -7,6 +7,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 On branch `homelab` (the Dozzle + Beszel fork), read `docs/homelab/README.md` first:
 it holds the fork's goal, architecture, build rules (no local builds, CI only) and test loop.
 
+This is a personal fork, never sent upstream. On `homelab` the upstream contribution
+rules below do NOT apply: Translations and Docs Translations (en + fr is enough),
+Testing Unreleased PRs, GitHub Tone, Scope Discipline (no line cap, no changelog-first
+gate), `/verify` before PRs, and the "no chart library" rule (pick a library if it
+does the job better). Still useful as reference: Project Overview, Architecture, Design
+System (keep the UI consistent with Dozzle), Where files go, and the auth notes.
+
 ## Response Style
 
 Keep chat responses brief: bullet points, `file:line` references, no "Strengths" or
