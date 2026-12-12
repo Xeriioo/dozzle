@@ -2,6 +2,11 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Homelab fork
+
+On branch `homelab` (the Dozzle + Beszel fork), read `docs/homelab/README.md` first:
+it holds the fork's goal, architecture, build rules (no local builds, CI only) and test loop.
+
 ## Response Style
 
 Keep chat responses brief: bullet points, `file:line` references, no "Strengths" or

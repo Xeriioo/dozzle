@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 
 const DOCS = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const LOCALES = ["zh", "de", "fr", "es"];
-const SKIP = new Set([".vitepress", "node_modules", "public", "scripts", "superpowers", ...LOCALES]);
+const SKIP = new Set([".vitepress", "node_modules", "public", "scripts", "superpowers", "homelab", ...LOCALES]);
 
 const hash = (s) => createHash("sha256").update(s).digest("hex").slice(0, 12);
 
