@@ -202,11 +202,18 @@ const tops = computed(() =>
   stacked ? stackValues(visible.value.map((s) => s.values)) : visible.value.map((s) => s.values),
 );
 
+// A tick whose label reads the same as the one below it (fractions of a byte on
+// an idle disk) says nothing, so only the first of each label is kept.
 const yTicks = computed(() => {
+  const label = tickFormat ?? format;
+  return rawTicks.value.filter((t, i, all) => i === 0 || label(t) !== label(all[i - 1]));
+});
+const rawTicks = computed(() => {
   let top = 0;
   for (const row of tops.value) for (const v of row) if (v !== null && v > top) top = v;
   if (max !== undefined && max > 0) {
-    const ticks = valueTicks(max, 4, binary).filter((t) => t <= max * 1.0001);
+    // A round tick just under the ceiling would print over its label.
+    const ticks = valueTicks(max, 4, binary).filter((t) => t === max || t <= max * 0.9);
     return ticks.at(-1) === max ? ticks : [...ticks, max];
   }
   return valueTicks(top, 4, binary);

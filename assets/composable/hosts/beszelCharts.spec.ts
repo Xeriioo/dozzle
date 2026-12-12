@@ -71,10 +71,11 @@ describe("beszelCharts", () => {
     expect(memory.series.map((s) => s.key)).toEqual(["used", "cache"]);
   });
 
-  test("puts the biggest container at the bottom and keeps its name for a link", () => {
+  test("puts the biggest container on top in Beszel's red and keeps its name for a link", () => {
     const cpu = beszelCharts(history(), t).find((c) => c.key === "docker-cpu")!;
-    expect(cpu.series.map((s) => s.container)).toEqual(["db", "web"]);
-    expect(cpu.series[0].values).toEqual([5, 6]);
+    expect(cpu.series.map((s) => s.container)).toEqual(["web", "db"]);
+    expect(cpu.series[1].values).toEqual([5, 6]);
+    expect(cpu.series[1].color).toBe("hsl(0 62% 52%)");
     const net = beszelCharts(history(), t).find((c) => c.key === "docker-network")!;
     expect(net.series.find((s) => s.key === "web")!.values).toEqual([30, 30]);
     expect(net.series.find((s) => s.key === "web")!.extra?.[0]).toBe("↓20B/s ↑10B/s");

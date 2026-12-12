@@ -7,7 +7,7 @@
     <header class="mb-3 flex items-start gap-3">
       <div class="min-w-0 flex-1">
         <h3 class="truncate text-sm font-semibold" :title="chart.title">{{ chart.title }}</h3>
-        <p class="text-base-content/60 truncate text-xs" :title="chart.description">{{ chart.description }}</p>
+        <p v-if="chart.description" class="text-base-content/60 truncate text-xs" :title="chart.description">{{ chart.description }}</p>
       </div>
       <label v-if="chart.many" class="input input-xs border-base-content/20 w-36 shrink-0">
         <mdi:magnify class="size-3.5 opacity-60" />
@@ -30,7 +30,7 @@
       :legend="chart.legend"
       :total="chart.many"
       :total-label="$t('beszel.total')"
-      :binary="chart.unit === 'bytes'"
+      :binary="chart.unit === 'bytes' || chart.unit === 'rate'"
       :label="chart.title"
       :height="chart.wide ? 200 : 170"
     >

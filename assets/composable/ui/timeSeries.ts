@@ -141,8 +141,11 @@ export function valueTicks(max: number, count = 4, binary = false): number[] {
   const top = max > 0 ? max : 1;
   let step: number;
   if (binary && top >= 1024) {
-    const unit = Math.pow(1024, Math.floor(Math.log(top) / Math.log(1024)));
-    step = niceStep(top / unit, count) * unit;
+    // The epsilon keeps an exact power (1G) in its own unit: the log ratio lands just under 3.
+    const unit = Math.pow(1024, Math.floor(Math.log(top) / Math.log(1024) + 1e-9));
+    // Under one unit a decimal step reads 204.8M; halving the unit reads 256M.
+    const units = niceStep(top / unit, count);
+    step = (units < 1 ? Math.pow(2, Math.round(Math.log2(top / unit / count))) : units) * unit;
   } else {
     step = niceStep(top, count);
   }
@@ -198,15 +201,4 @@ export function nearestIndex(times: number[], t: number): number {
     else hi = mid;
   }
   return Math.abs(times[lo] - t) <= Math.abs(times[hi] - t) ? lo : hi;
-}
-
-/**
- * A steady color for a name, so the same container keeps its color across
- * the CPU, memory and network charts and from one visit to the next.
- */
-export function colorFor(name: string): string {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) | 0;
-  const hue = Math.abs(hash) % 360;
-  return `hsl(${hue} 65% 55%)`;
 }

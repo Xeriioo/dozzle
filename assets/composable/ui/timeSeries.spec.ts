@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   areaPath,
-  colorFor,
   linePath,
   nearestIndex,
   niceStep,
@@ -105,6 +104,8 @@ describe("ticks", () => {
   it("steps bytes on binary units", () => {
     const gib = 1024 ** 3;
     expect(valueTicks(15.2 * gib, 4, true)).toEqual([0, 5 * gib, 10 * gib, 15 * gib, 20 * gib]);
+    // An exact power stays in its own unit rather than stepping in 204.8M.
+    expect(valueTicks(gib, 4, true)).toEqual([0, 0.25 * gib, 0.5 * gib, 0.75 * gib, gib]);
   });
 
   it("puts time ticks on round local times", () => {
@@ -122,12 +123,5 @@ describe("nearestIndex", () => {
     expect(nearestIndex([0, 10, 20], 14)).toBe(1);
     expect(nearestIndex([0, 10, 20], 16)).toBe(2);
     expect(nearestIndex([0, 10, 20], -5)).toBe(0);
-  });
-});
-
-describe("colorFor", () => {
-  it("is steady for a name", () => {
-    expect(colorFor("traefik")).toBe(colorFor("traefik"));
-    expect(colorFor("traefik")).toMatch(/^hsl\(\d+ 65% 55%\)$/);
   });
 });

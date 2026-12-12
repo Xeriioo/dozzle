@@ -1,4 +1,4 @@
-import { colorFor, type TimeSeries } from "@/composable/ui/timeSeries";
+import type { TimeSeries } from "@/composable/ui/timeSeries";
 import { formatBytes, formatRate } from "@/utils/format";
 import { beszelDiskName, type BeszelHistory, type BeszelPoint } from "./beszelHosts";
 
@@ -71,6 +71,16 @@ const series = (
 const namesOf = (points: BeszelPoint[], of: (p: BeszelPoint) => object | undefined) => [
   ...new Set(points.flatMap((p) => Object.keys(of(p) ?? {}))),
 ];
+
+/** Beszel's many-series palette: hues spread evenly by rank, starting at `offset`. */
+export const rankColor = (rank: number, count: number, offset = 0) =>
+  `hsl(${(offset + (rank * 360) / Math.max(1, count)) % 360} 62% 52%)`;
+
+// Names ranked by their total over the window, biggest first.
+const ranked = (names: string[], values: (name: string) => (number | null | undefined)[]) => {
+  const sum = new Map(names.map((n) => [n, values(n).reduce<number>((a, b) => a + (b ?? 0), 0)]));
+  return [...names].sort((a, b) => sum.get(b)! - sum.get(a)! || a.localeCompare(b));
+};
 
 const some = (s: BeszelSeries) => s.values.some((v) => v !== null && v > 0);
 
@@ -185,7 +195,9 @@ export function beszelCharts(history: BeszelHistory, t: T): BeszelChart[] {
         legend: true,
         many: sensors.length > 4,
         wide: true,
-        series: sensors.map((name) => series(name, name, colorFor(name), at((p) => p.temps?.[name]))),
+        series: ranked(sensors, (name) => at((p) => p.temps?.[name])).map((name, rank, all) =>
+          series(name, name, rankColor(rank, all.length), at((p) => p.temps?.[name])),
+        ),
       }),
     );
   }
@@ -193,7 +205,9 @@ export function beszelCharts(history: BeszelHistory, t: T): BeszelChart[] {
   const gpus = namesOf(points, (p) => p.gpus);
   if (gpus.length) {
     const gpu = (key: string, unit: BeszelUnit, of: (g: NonNullable<BeszelPoint["gpus"]>[string]) => number | undefined) => {
-      const list = gpus.map((name) => series(name, name, colorFor(name), at((p) => (p.gpus?.[name] ? of(p.gpus[name]) : null))));
+      const list = gpus.map((name, i) =>
+        series(name, name, rankColor(i, gpus.length, 226), at((p) => (p.gpus?.[name] ? of(p.gpus[name]) : null))),
+      );
       if (list.some(some)) out.push(chart(key, { unit, kind: "line", legend: true, series: list }));
     };
     gpu("gpu", "pct", (g) => g.usage);
@@ -286,8 +300,7 @@ export function containerCharts(history: BeszelHistory, name: string, t: T): Bes
 }
 
 /**
- * The three per-container charts. Biggest consumer at the bottom of the stack,
- * where its band is easiest to read, and a stable color per name across the three.
+ * The three per-container charts, ranked and colored per chart as Beszel does.
  */
 export function dockerCharts(
   history: BeszelHistory,
@@ -305,20 +318,20 @@ export function dockerCharts(
     value: (v: [number, number, number, number]) => number,
     extra?: boolean,
   ): BeszelChart => {
-    const mean = new Map<string, number>();
-    const list: BeszelSeries[] = names.map((name) => {
-      const values = records.map((r) => (r.c?.[name] ? value(r.c[name]) : null));
-      const known = values.filter((v): v is number => v !== null);
-      mean.set(name, known.reduce((a, b) => a + b, 0) / Math.max(1, known.length));
+    const valuesOf = (name: string) => records.map((r) => (r.c?.[name] ? value(r.c[name]) : null));
+    // Beszel's coloring: hue by rank over the window, red for the biggest, which
+    // sits on top of the stack.
+    const order = ranked(names, valuesOf);
+    const list: BeszelSeries[] = order.map((name, rank) => {
       const notes = extra
         ? records.map((r) => {
             const v = r.c?.[name];
             return v ? `↓${formatRate(v[3])} ↑${formatRate(v[2])}` : undefined;
           })
         : undefined;
-      return { ...series(name, name, colorFor(name), values, notes), container: name };
+      return { ...series(name, name, rankColor(rank, order.length), valuesOf(name), notes), container: name };
     });
-    list.sort((a, b) => mean.get(b.key)! - mean.get(a.key)! || a.label.localeCompare(b.label));
+    list.reverse();
     return {
       key,
       title: t(`beszel.chart.${key}.title`),
