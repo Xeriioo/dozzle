@@ -1401,8 +1401,13 @@ beszel:
   not-found: Machine not found
   not-found-hint: "It is not in Beszel any more, or you cannot see it."
   view-containers: Containers
+  view-grid: Cards
+  view-table: Table
+  machine: Machine
+  open-machine: "Open machine {name}"
   history-failed: Could not load the history from Beszel.
   history-empty: Beszel has no samples for this window yet.
+  container-history-empty: Beszel has no samples of this container for this window.
   window-1h: 1h
   window-12h: 12h
   window-24h: 24h

@@ -27,6 +27,8 @@ import mdiFormatListBulleted from "~icons/mdi/format-list-bulleted";
 import mdiUnfoldMoreHorizontal from "~icons/mdi/unfold-more-horizontal";
 import mdiCogOutline from "~icons/mdi/cog-outline";
 import mdiBellOutline from "~icons/mdi/bell-outline";
+import mdiMonitorDashboard from "~icons/mdi/monitor-dashboard";
+import { machineRoute, useBeszelHosts } from "@/composable/hosts/beszelHosts";
 import mdiBellOffOutline from "~icons/mdi/bell-off-outline";
 import mdiMessageOutline from "~icons/mdi/message-outline";
 import materialSymbolsTerminal from "~icons/material-symbols/terminal";
@@ -236,6 +238,7 @@ export function useCommands() {
   const { checkAll, hasUpdate, isDismissed } = useImageUpdates();
   const showDrawer = useDrawer();
   const { available: railAvailable, openRail } = useCloudRail();
+  const { systems: beszelSystems } = useBeszelHosts();
 
   // What the updates drawer would list, minus what the user already skipped.
   const updatable = computed(() =>
@@ -401,6 +404,18 @@ export function useCommands() {
       keywords: "notifications alerts rules destinations",
       perform: () => router.push({ name: "/notifications" }),
     });
+
+    // Homelab fork: every Beszel machine, by name.
+    for (const system of beszelSystems.value) {
+      list.push({
+        id: `navigation.machine.${system.id}`,
+        section: "navigation",
+        icon: mdiMonitorDashboard,
+        title: t("beszel.open-machine", { name: system.name }),
+        keywords: `machine host beszel metrics ${system.name}`,
+        perform: () => router.push(machineRoute(system.id)),
+      });
+    }
 
     return list;
   });

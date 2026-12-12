@@ -31,7 +31,8 @@ describe("beszelHosts helpers", () => {
   test("alert names map to translations, unknown ones pass through", () => {
     const t = (key: string) => `t:${key}`;
     expect(beszelAlertLabel(t, "LoadAvg5")).toBe("t:beszel.alert-name.load5");
-    expect(beszelAlertLabel(t, "Battery")).toBe("Battery");
+    expect(beszelAlertLabel(t, "Battery")).toBe("t:beszel.alert-name.battery");
+    expect(beszelAlertLabel(t, "FanSpeed")).toBe("FanSpeed");
     expect(beszelAlertUnit("Temperature")).toBe("°C");
     expect(beszelAlertUnit("CPU")).toBe("%");
     expect(beszelAlertUnit("LoadAvg1")).toBe("");

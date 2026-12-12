@@ -12,6 +12,7 @@
     </template>
 
     <template #actions>
+      <BeszelMachineLink v-if="selectedHost" :host-id="selectedHost.id" nav />
       <NavMergeLink v-if="selectedHost" :to="{ name: '/host/[id]', params: { id: selectedHost.id } }" />
       <NavOverflow>
         <button type="button" class="nav-menu-item" @click="toggleShowAllContainers()">
@@ -167,6 +168,7 @@
 
 <script lang="ts" setup>
 import { Container } from "@/models/Container";
+import BeszelMachineLink from "@/components/hosts/BeszelMachineLink.vue";
 import type { RemovedContainer } from "@/types/generated/container";
 import { sessionHost, pinnedHosts } from "@/composable/app/storage";
 import { orderHosts, hostPinKey, groupPinKey } from "@/composable/nav/hostOrder";

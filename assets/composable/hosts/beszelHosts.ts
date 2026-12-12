@@ -192,6 +192,18 @@ export function useBeszelHosts() {
   return { enabled, systems, alerts, loaded, failed, refresh };
 }
 
+/** Where a Beszel system's machine page lives. */
+export const machineRoute = (id: string) => ({ name: "/hosts/[id]" as const, params: { id } });
+
+/** The machine Beszel maps to a Dozzle host, if any. */
+export function useMachineFor(hostId: MaybeRefOrGetter<string | undefined>) {
+  const { systems } = useBeszelHosts();
+  return computed(() => {
+    const id = toValue(hostId);
+    return id ? systems.value.find((s) => s.hostId === id) : undefined;
+  });
+}
+
 const systemPath = (id: string) => `/api/beszel/systems/${encodeURIComponent(id)}`;
 
 export async function fetchBeszelHistory(id: string, window: BeszelWindow): Promise<BeszelHistory> {

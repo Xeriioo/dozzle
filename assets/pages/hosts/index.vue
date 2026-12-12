@@ -1,9 +1,25 @@
 <template>
   <PageWithLinks>
     <section data-beszel-hosts>
-      <div class="mb-6">
-        <h2 class="text-2xl font-bold">{{ $t("beszel.title") }}</h2>
-        <p class="text-base-content/60">{{ $t("beszel.subtitle") }}</p>
+      <div class="mb-6 flex flex-wrap items-end gap-3">
+        <div class="min-w-0 flex-1">
+          <h2 class="text-2xl font-bold">{{ $t("beszel.title") }}</h2>
+          <p class="text-base-content/60">{{ $t("beszel.subtitle") }}</p>
+        </div>
+        <div v-if="enabled && systems.length" class="join shrink-0" data-view-toggle>
+          <button
+            v-for="option in VIEWS"
+            :key="option.value"
+            class="btn btn-sm join-item border-base-content/20"
+            :class="{ 'btn-active': view === option.value }"
+            :aria-pressed="view === option.value"
+            :title="$t(option.label)"
+            @click="view = option.value"
+          >
+            <component :is="option.icon" class="size-4" />
+            <span class="max-sm:hidden">{{ $t(option.label) }}</span>
+          </button>
+        </div>
       </div>
 
       <EmptyState v-if="!enabled" :title="$t('beszel.disabled')" :hint="$t('beszel.disabled-hint')">
@@ -34,6 +50,7 @@
           <template #icon><mdi:server-network class="size-5" /></template>
         </EmptyState>
 
+        <BeszelHostsTable v-else-if="view === 'table'" :systems="systems" :alert-counts="alertCounts" />
         <div v-else class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-beszel-grid>
           <BeszelHostCard
             v-for="system in systems"
@@ -59,10 +76,20 @@
 <script lang="ts" setup>
 import BeszelAlertList from "@/components/hosts/BeszelAlertList.vue";
 import BeszelHostCard from "@/components/hosts/BeszelHostCard.vue";
+import BeszelHostsTable from "@/components/hosts/BeszelHostsTable.vue";
 import { useBeszelHosts } from "@/composable/hosts/beszelHosts";
+import MdiTable from "~icons/mdi/table";
+import MdiViewGrid from "~icons/mdi/view-grid-outline";
 
 const { t } = useI18n();
 const { enabled, systems, alerts, loaded, failed, refresh } = useBeszelHosts();
+
+// Cards or Beszel's table, remembered per browser.
+const VIEWS = [
+  { value: "grid", label: "beszel.view-grid", icon: MdiViewGrid },
+  { value: "table", label: "beszel.view-table", icon: MdiTable },
+] as const;
+const view = useStorage<"grid" | "table">("DOZZLE_BESZEL_VIEW", "grid");
 
 const alertCounts = computed(() => {
   const counts: Record<string, number> = {};

@@ -247,6 +247,45 @@ export function beszelCharts(history: BeszelHistory, t: T): BeszelChart[] {
 }
 
 /**
+ * One container's own history, for the container page's metrics rail: its CPU,
+ * memory and traffic, drawn like the machine page draws the machine.
+ */
+export function containerCharts(history: BeszelHistory, name: string, t: T): BeszelChart[] {
+  const records = (history.containers ?? []).filter((r) => r.c?.[name]);
+  if (!records.length) return [];
+  const times = records.map((r) => r.t);
+  const at = (i: number) => records.map((r) => r.c[name][i]);
+  const chart = (key: string, title: string, rest: Omit<BeszelChart, "key" | "title" | "description" | "times">) => ({
+    key,
+    title,
+    description: "",
+    times,
+    ...rest,
+  });
+  return [
+    chart("container-cpu", t("label.cpu"), {
+      unit: "pct",
+      kind: "area",
+      series: [series("cpu", t("label.cpu"), BESZEL_COLORS[1], at(0))],
+    }),
+    chart("container-memory", t("beszel.memory"), {
+      unit: "bytes",
+      kind: "area",
+      series: [series("used", t("beszel.series.used"), BESZEL_COLORS[2], at(1))],
+    }),
+    chart("container-network", t("label.network"), {
+      unit: "rate",
+      kind: "area",
+      legend: true,
+      series: [
+        series("sent", t("beszel.series.sent"), BESZEL_COLORS[5], at(2)),
+        series("recv", t("beszel.series.recv"), BESZEL_COLORS[2], at(3)),
+      ],
+    }),
+  ];
+}
+
+/**
  * The three per-container charts. Biggest consumer at the bottom of the stack,
  * where its band is easiest to read, and a stable color per name across the three.
  */

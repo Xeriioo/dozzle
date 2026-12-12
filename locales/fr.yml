@@ -1393,8 +1393,13 @@ beszel:
   not-found: Machine introuvable
   not-found-hint: "Elle n'est plus dans Beszel, ou vous ne pouvez pas la voir."
   view-containers: Conteneurs
+  view-grid: Cartes
+  view-table: Tableau
+  machine: Machine
+  open-machine: "Ouvrir la machine {name}"
   history-failed: Impossible de charger l'historique depuis Beszel.
   history-empty: Beszel n'a pas encore de mesures sur cette période.
+  container-history-empty: Beszel n'a pas de mesures de ce conteneur sur cette période.
   window-1h: 1 h
   window-12h: 12 h
   window-24h: 24 h

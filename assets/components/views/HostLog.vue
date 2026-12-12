@@ -10,6 +10,7 @@
           <Tag class="font-mono max-md:hidden" size="small">
             {{ $t("label.container", containers.length) }}
           </Tag>
+          <BeszelMachineLink :host-id="id" />
         </div>
         <MultiContainerStat class="ms-auto" :containers="containers" />
         <LogFilterMenu v-if="!isMobile" />
@@ -24,6 +25,7 @@
 
 <script lang="ts" setup>
 import ViewerWithSource from "@/components/logs/ViewerWithSource.vue";
+import BeszelMachineLink from "@/components/hosts/BeszelMachineLink.vue";
 import { ComponentExposed } from "vue-component-type-helpers";
 const { id, scrollable = false } = defineProps<{
   id: string;

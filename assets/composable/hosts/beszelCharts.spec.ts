@@ -6,7 +6,7 @@ vi.mock("@/stores/config", () => ({
   withBase: (path: string) => path,
 }));
 
-import { beszelCharts, beszelFormat } from "./beszelCharts";
+import { beszelCharts, beszelFormat, containerCharts } from "./beszelCharts";
 import type { BeszelHistory, BeszelPoint } from "./beszelHosts";
 
 const t = (key: string, vars?: Record<string, unknown>) => (vars?.name ? `${key}(${vars.name})` : key);
@@ -93,6 +93,23 @@ describe("beszelCharts", () => {
 
   test("draws nothing from an empty window", () => {
     expect(beszelCharts(history({ points: [], containers: [] }), t)).toEqual([]);
+  });
+});
+
+describe("containerCharts", () => {
+  test("draws one container's cpu, memory and traffic", () => {
+    const charts = containerCharts(history(), "web", t);
+    expect(charts.map((c) => c.key)).toEqual(["container-cpu", "container-memory", "container-network"]);
+    expect(charts[0].series[0].values).toEqual([1, 2]);
+    expect(charts[1].series[0].values).toEqual([100, 100]);
+    expect(charts[2].series.map((s) => s.values)).toEqual([
+      [10, 10],
+      [20, 20],
+    ]);
+  });
+
+  test("draws nothing for a container Beszel never saw", () => {
+    expect(containerCharts(history(), "ghost", t)).toEqual([]);
   });
 });
 

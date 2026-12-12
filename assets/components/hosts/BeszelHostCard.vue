@@ -3,7 +3,7 @@
        machine's state rides on its icon as a dot, the meters below are the
        whole machine as Beszel measured it a minute ago. -->
   <router-link
-    :to="{ name: '/hosts/[id]', params: { id: system.id } }"
+    :to="machineRoute(system.id)"
     class="border-base-content/10 bg-base-100 hover:border-base-content/25 rounded-box flex flex-col gap-3 border p-4 transition-colors"
     data-beszel-card
   >
@@ -96,7 +96,13 @@
 </template>
 
 <script lang="ts" setup>
-import { beszelDiskName, beszelUptime, hottestSensor, type BeszelSystem } from "@/composable/hosts/beszelHosts";
+import {
+  beszelDiskName,
+  beszelUptime,
+  hottestSensor,
+  machineRoute,
+  type BeszelSystem,
+} from "@/composable/hosts/beszelHosts";
 import { formatBytes, formatRate } from "@/utils/format";
 
 const { system, alertCount = 0 } = defineProps<{ system: BeszelSystem; alertCount?: number }>();
