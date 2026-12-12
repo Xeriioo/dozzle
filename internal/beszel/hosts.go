@@ -15,6 +15,7 @@ import (
 // Windows the hosts page offers, and how far back each reaches.
 var historyWindows = map[string]time.Duration{
 	"1h":  time.Hour,
+	"12h": 12 * time.Hour,
 	"24h": 24 * time.Hour,
 	"7d":  7 * 24 * time.Hour,
 	"30d": 30 * 24 * time.Hour,
@@ -94,13 +95,16 @@ type GPU struct {
 }
 
 // HistoryPoint is one stored sample of a system, in the same units as
-// Snapshot. Disks are keyed by name, used then total.
+// Snapshot. Disks are keyed by name, used then total; DiskIO by the same
+// names, read then written, for every filesystem or pool but the root one.
 type HistoryPoint struct {
 	At        int64                 `json:"t"`
 	CPU       float64               `json:"cpu"`
 	CPUMax    float64               `json:"cpuMax,omitempty"`
 	MemUsed   float64               `json:"memUsed"`
 	MemTotal  float64               `json:"memTotal"`
+	MemCache  float64               `json:"memCache,omitempty"`
+	MemArc    float64               `json:"memArc,omitempty"`
 	SwapUsed  float64               `json:"swapUsed"`
 	SwapTotal float64               `json:"swapTotal"`
 	DiskRead  float64               `json:"diskRead"`
@@ -109,16 +113,21 @@ type HistoryPoint struct {
 	NetRecv   float64               `json:"netRecv"`
 	Load      [3]float64            `json:"load"`
 	Disks     map[string][2]float64 `json:"disks,omitempty"`
+	DiskIO    map[string][2]float64 `json:"diskIO,omitempty"`
 	Temps     map[string]float64    `json:"temps,omitempty"`
 	GPUs      map[string]GPU        `json:"gpus,omitempty"`
 }
 
-// History is a system's samples over one window, oldest first.
+// History is a system's samples over one window, oldest first, with the
+// containers Beszel sampled at the same times.
 type History struct {
-	SystemID string         `json:"systemId"`
-	Window   string         `json:"window"`
-	Step     int64          `json:"step"`
-	Points   []HistoryPoint `json:"points"`
+	SystemID   string           `json:"systemId"`
+	Window     string           `json:"window"`
+	Since      int64            `json:"since"`
+	Until      int64            `json:"until"`
+	Step       int64            `json:"step"`
+	Points     []HistoryPoint   `json:"points"`
+	Containers []ContainerPoint `json:"containers"`
 }
 
 // Alert is a Beszel alert rule, or one time it fired.
@@ -163,8 +172,20 @@ type fullStats struct {
 }
 
 type fsStats struct {
-	TotalGB float64 `json:"d"`
-	UsedGB  float64 `json:"du"`
+	TotalGB    float64 `json:"d"`
+	UsedGB     float64 `json:"du"`
+	ReadBytes  float64 `json:"rb"`
+	WriteBytes float64 `json:"wb"`
+	ReadMB     float64 `json:"r"`
+	WriteMB    float64 `json:"w"`
+}
+
+// Bytes per second, read then written. Agents before 0.13.0 sent MB/s.
+func (f fsStats) io() [2]float64 {
+	if f.ReadBytes != 0 || f.WriteBytes != 0 {
+		return [2]float64{f.ReadBytes, f.WriteBytes}
+	}
+	return [2]float64{f.ReadMB * mib, f.WriteMB * mib}
 }
 
 type gpuStats struct {
@@ -176,10 +197,20 @@ type gpuStats struct {
 }
 
 type poolStats struct {
-	Name      string  `json:"n"`
-	HideUsage bool    `json:"hu"`
-	TotalGB   float64 `json:"d"`
-	UsedGB    float64 `json:"du"`
+	Name       string  `json:"n"`
+	HideUsage  bool    `json:"hu"`
+	HideIO     bool    `json:"hi"`
+	TotalGB    float64 `json:"d"`
+	UsedGB     float64 `json:"du"`
+	ReadBytes  float64 `json:"rb"`
+	WriteBytes float64 `json:"wb"`
+}
+
+func (p poolStats) name(key string) string {
+	if p.Name != "" {
+		return p.Name
+	}
+	return key
 }
 
 func (s fullStats) memTotal() float64 {
@@ -219,14 +250,35 @@ func (s fullStats) disks() []Disk {
 		if pool.HideUsage || pool.TotalGB <= 0 {
 			continue
 		}
-		name := pool.Name
-		if name == "" {
-			name = key
-		}
-		extra = append(extra, Disk{Name: name, Used: pool.UsedGB * gib, Total: pool.TotalGB * gib})
+		extra = append(extra, Disk{Name: pool.name(key), Used: pool.UsedGB * gib, Total: pool.TotalGB * gib})
 	}
 	sort.Slice(extra, func(i, j int) bool { return extra[i].Name < extra[j].Name })
 	return append(out, extra...)
+}
+
+// diskIO is the throughput of every extra filesystem and of every pool whose
+// I/O no extra filesystem already shows, keyed like disks.
+func (s fullStats) diskIO() map[string][2]float64 {
+	out := map[string][2]float64{}
+	for name, fs := range s.ExtraFs {
+		out[name] = fs.io()
+	}
+	for key, pool := range s.Pools {
+		if !pool.HideIO {
+			out[pool.name(key)] = [2]float64{pool.ReadBytes, pool.WriteBytes}
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+func (s fullStats) memArc() float64 {
+	if s.MemBytes[0] > 0 {
+		return s.MemBytes[3]
+	}
+	return s.MemArcGB * gib
 }
 
 func (s fullStats) gpus() []GPU {
@@ -269,6 +321,8 @@ func (s fullStats) point(at time.Time) HistoryPoint {
 		CPUMax:    s.CPUMax,
 		MemUsed:   s.memUsed(),
 		MemTotal:  s.memTotal(),
+		MemCache:  s.memCache(),
+		MemArc:    s.memArc(),
 		SwapUsed:  swapUsed,
 		SwapTotal: swapTotal,
 		DiskRead:  read,
@@ -276,6 +330,7 @@ func (s fullStats) point(at time.Time) HistoryPoint {
 		NetSent:   sent,
 		NetRecv:   recv,
 		Load:      s.Load,
+		DiskIO:    s.diskIO(),
 		Temps:     s.Temps,
 	}
 	if disks := s.disks(); len(disks) > 0 {
@@ -497,11 +552,25 @@ func (p *Provider) History(ctx context.Context, systemID, window string) (*Histo
 	until := p.now()
 	since := until.Add(-span)
 	t := tierFor(span)
-	records, err := p.records(ctx, "system_stats", systemID, t, since, until)
-	if err != nil {
+	var records, containers []record
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() (err error) {
+		records, err = p.records(gctx, "system_stats", systemID, t, since, until)
+		return err
+	})
+	g.Go(func() (err error) {
+		containers, err = p.records(gctx, "container_stats", systemID, t, since, until)
+		return err
+	})
+	if err := g.Wait(); err != nil {
 		return nil, err
 	}
-	out := &History{SystemID: systemID, Window: window, Step: t.step.Milliseconds(), Points: make([]HistoryPoint, 0, len(records))}
+	out := &History{
+		SystemID: systemID, Window: window,
+		Since: since.UnixMilli(), Until: until.UnixMilli(), Step: t.step.Milliseconds(),
+		Points:     make([]HistoryPoint, 0, len(records)),
+		Containers: containerPoints(containers),
+	}
 	for _, r := range records {
 		at, ok := r.at()
 		if !ok {

@@ -39,6 +39,9 @@ const (
 // ErrUnauthorized is a hub that refused the configured credentials.
 var ErrUnauthorized = errors.New("beszel: unauthorized")
 
+// errNotFound is a collection the hub does not have, as an older hub would.
+var errNotFound = errors.New("beszel: not found")
+
 // Client talks to one Beszel hub as one user.
 type Client struct {
 	base     string
@@ -263,6 +266,43 @@ func (c *Client) systems(ctx context.Context) (map[string]string, error) {
 	}
 }
 
+// send makes one write to the hub's API, retried once with a fresh token when
+// the hub no longer takes the current one. The answer body is dropped.
+func (c *Client) send(ctx context.Context, method, path string, body any) error {
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return err
+	}
+	for attempt := 0; ; attempt++ {
+		token, err := c.authToken(ctx)
+		if err != nil {
+			return err
+		}
+		req, err := http.NewRequestWithContext(ctx, method, c.base+path, bytes.NewReader(buf))
+		if err != nil {
+			return err
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", token)
+		res, err := c.http.Do(req)
+		if err != nil {
+			return fmt.Errorf("beszel: %s %s: %w", method, path, err)
+		}
+		_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 64<<10))
+		res.Body.Close()
+		switch {
+		case res.StatusCode == http.StatusUnauthorized && attempt == 0:
+			c.forget(token)
+			continue
+		case res.StatusCode == http.StatusUnauthorized || res.StatusCode == http.StatusForbidden:
+			return fmt.Errorf("%w: %s %s answered %d", ErrUnauthorized, method, path, res.StatusCode)
+		case res.StatusCode >= 300:
+			return fmt.Errorf("beszel: %s %s answered %d", method, path, res.StatusCode)
+		}
+		return nil
+	}
+}
+
 func (c *Client) listWith(ctx context.Context, token, collection, filter, fields, sort string, visit func(json.RawMessage) error) error {
 	for page := 1; page <= maxPages; page++ {
 		q := url.Values{}
@@ -300,6 +340,8 @@ func (c *Client) listWith(ctx context.Context, token, collection, filter, fields
 		switch {
 		case status == http.StatusUnauthorized || status == http.StatusForbidden:
 			return fmt.Errorf("%w: list %s answered %d", ErrUnauthorized, collection, status)
+		case status == http.StatusNotFound:
+			return fmt.Errorf("%w: list %s", errNotFound, collection)
 		case status != http.StatusOK:
 			return fmt.Errorf("beszel: list %s answered %d", collection, status)
 		case err != nil:

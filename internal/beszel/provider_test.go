@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -36,6 +37,7 @@ type fakeHub struct {
 	filters  []string
 	reject   bool // refuse every sign in
 	guestFor int  // answer this many systems lists as a guest
+	writes   []string
 }
 
 func newFakeHub(t *testing.T) (*fakeHub, *httptest.Server) {
@@ -95,6 +97,16 @@ func (h *fakeHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"items": items})
+	case r.URL.Path == "/api/beszel/user-alerts":
+		if r.Header.Get("Authorization") == "" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		body, _ := io.ReadAll(r.Body)
+		h.mu.Lock()
+		h.writes = append(h.writes, r.Method+" "+string(body))
+		h.mu.Unlock()
+		_, _ = w.Write([]byte(`{"success":true}`))
 	default:
 		w.WriteHeader(http.StatusNotFound)
 	}

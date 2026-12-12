@@ -122,6 +122,109 @@ func TestHistory(t *testing.T) {
 	assert.ErrorIs(t, err, ErrUnknownWindow)
 }
 
+func TestHistoryCarriesIOCacheAndContainers(t *testing.T) {
+	now := time.Date(2026, 12, 11, 12, 0, 0, 0, time.UTC)
+	hub, p := hostsHub(t, now)
+	hub.add("system_stats", "sysA", "10m", now.Add(-time.Hour), map[string]any{
+		"mem": []float64{16 * gib, 4 * gib, 2 * gib, 1 * gib},
+		"efs": map[string]any{"data": map[string]any{"d": 10.0, "du": 1.0, "rb": 100.0, "wb": 200.0}},
+		"z": map[string]any{
+			"b:1": map[string]any{"n": "cache", "d": 5.0, "du": 1.0, "rb": 7.0, "wb": 8.0},
+			"b:2": map[string]any{"n": "same", "hi": true, "rb": 9.0},
+		},
+	})
+	hub.add("container_stats", "sysA", "10m", now.Add(-time.Hour), []map[string]any{
+		{"n": "web", "c": 1.5, "m": 64.0, "b": []float64{10, 20}},
+		{"n": "db", "c": 3.0, "m": 128.0, "ns": 1.0, "nr": 2.0},
+	})
+
+	h, err := p.History(context.Background(), "sysA", "12h")
+	require.NoError(t, err)
+	assert.Equal(t, int64(10*time.Minute/time.Millisecond), h.Step)
+	assert.Equal(t, now.Add(-12*time.Hour).UnixMilli(), h.Since)
+	require.Len(t, h.Points, 1)
+	pt := h.Points[0]
+	assert.InDelta(t, 2*gib, pt.MemCache, 1)
+	assert.InDelta(t, 1*gib, pt.MemArc, 1)
+	assert.Equal(t, map[string][2]float64{"data": {100, 200}, "cache": {7, 8}}, pt.DiskIO,
+		"a pool whose I/O another chart shows is left out")
+
+	require.Len(t, h.Containers, 1)
+	assert.Equal(t, [4]float64{1.5, 64 * mib, 10, 20}, h.Containers[0].Containers["web"])
+	assert.Equal(t, [4]float64{3, 128 * mib, 1 * mib, 2 * mib}, h.Containers[0].Containers["db"])
+
+	h.KeepContainers(func(name string) bool { return name == "db" })
+	assert.Len(t, h.Containers[0].Containers, 1)
+	assert.Contains(t, h.Containers[0].Containers, "db")
+}
+
+func TestInventory(t *testing.T) {
+	now := time.Date(2026, 12, 11, 12, 0, 0, 0, time.UTC)
+	hub, p := hostsHub(t, now)
+	hub.raw["containers"] = []map[string]any{
+		{"id": "7c7e556c9255", "name": "beszel", "image": "henrygd/beszel", "status": "Up 2 hours", "health": 2, "cpu": 0.5, "memory": 58.0, "net": 3450, "updated": 1797034293736},
+		{"id": "8e1980fb0804", "name": "secret", "memory": 1.0},
+	}
+	hub.raw["zfs_pools"] = []map[string]any{
+		{"id": "p1", "name": "b:3badd5dd", "display_name": "", "health": "ONLINE", "size": 2048, "alloc": 1024, "free": 1024, "raw": true, "scrub": nil},
+		{"id": "p2", "name": "tank", "display_name": "tank", "health": "DEGRADED", "scrub": map[string]any{"state": "SCANNING", "progress": "10.00%"}},
+	}
+
+	inv, err := p.Inventory(context.Background(), "sysA")
+	require.NoError(t, err)
+	require.Len(t, inv.Containers, 2)
+	assert.Equal(t, 2, inv.Containers[0].Health)
+	assert.InDelta(t, 58*mib, inv.Containers[0].Memory, 1)
+	assert.Equal(t, []Pool{
+		{ID: "p1", Name: "b:3badd5dd", Kind: "Btrfs", Health: "ONLINE", Size: 2048, Alloc: 1024, Free: 1024, Raw: true},
+		{ID: "p2", Name: "tank", Kind: "ZFS", Health: "DEGRADED", Scrub: "SCANNING (10.00%)"},
+	}, inv.Pools)
+
+	inv.KeepContainers(func(name string) bool { return name == "beszel" })
+	require.Len(t, inv.Containers, 1)
+	assert.Equal(t, "beszel", inv.Containers[0].Name)
+
+	_, err = p.Inventory(context.Background(), "x' || '1'='1")
+	assert.Error(t, err, "an id that is not one is never sent to the hub")
+}
+
+func TestAlertRules(t *testing.T) {
+	now := time.Date(2026, 12, 11, 12, 0, 0, 0, time.UTC)
+	hub, p := hostsHub(t, now)
+	hub.raw["alerts"] = []map[string]any{
+		{"system": "sysA", "name": "Memory", "value": 90, "min": 5},
+		{"system": "sysA", "name": "CPU", "value": 80, "min": 10, "triggered": true},
+		{"system": "sysA", "name": "NetworkMonitorLoss", "value": 5, "min": 1},
+	}
+	rules, err := p.AlertRules(context.Background(), "sysA")
+	require.NoError(t, err)
+	assert.Equal(t, []AlertRule{
+		{Name: "CPU", Value: 80, Min: 10, Triggered: true},
+		{Name: "Memory", Value: 90, Min: 5},
+	}, rules, "rules Dozzle does not offer stay out")
+
+	ctx := context.Background()
+	require.NoError(t, p.SetAlertRule(ctx, "sysA", "CPU", 85, 10))
+	require.NoError(t, p.SetAlertRule(ctx, "sysA", "Status", 42, 3))
+	require.NoError(t, p.DeleteAlertRule(ctx, "sysA", "Memory"))
+	assert.Equal(t, []string{
+		`POST {"min":10,"name":"CPU","overwrite":true,"systems":["sysA"],"value":85}`,
+		`POST {"min":3,"name":"Status","overwrite":true,"systems":["sysA"],"value":0}`,
+		`DELETE {"name":"Memory","systems":["sysA"]}`,
+	}, hub.writes)
+
+	for _, bad := range []struct {
+		name       string
+		value, min float64
+	}{
+		{"SystemdFailed", 1, 1}, {"CPU", 0, 1}, {"CPU", 101, 1}, {"CPU", 50, 0}, {"CPU", 50, 61}, {"CPU", 50, 1.5},
+	} {
+		assert.ErrorIs(t, p.SetAlertRule(ctx, "sysA", bad.name, bad.value, bad.min), ErrBadRule, bad)
+	}
+	assert.ErrorIs(t, p.DeleteAlertRule(ctx, "x'", "CPU"), ErrBadRule)
+	assert.Len(t, hub.writes, 3, "a refused rule never reaches the hub")
+}
+
 func TestAlerts(t *testing.T) {
 	now := time.Date(2026, 12, 11, 12, 0, 0, 0, time.UTC)
 	hub, p := hostsHub(t, now)
