@@ -62,7 +62,7 @@
 </template>
 
 <script lang="ts" setup>
-import { machineRoute, type BeszelSystem } from "@/composable/hosts/beszelHosts";
+import { fullestDiskPct, machineRoute, type BeszelSystem } from "@/composable/hosts/beszelHosts";
 import { formatRate } from "@/utils/format";
 
 const { systems, alertCounts } = defineProps<{ systems: BeszelSystem[]; alertCounts: Record<string, number> }>();
