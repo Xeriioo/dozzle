@@ -1393,10 +1393,10 @@ beszel:
   not-found: Machine introuvable
   not-found-hint: "Elle n'est plus dans Beszel, ou vous ne pouvez pas la voir."
   view-containers: Conteneurs
-  history: Historique
   history-failed: Impossible de charger l'historique depuis Beszel.
   history-empty: Beszel n'a pas encore de mesures sur cette période.
   window-1h: 1 h
+  window-12h: 12 h
   window-24h: 24 h
   window-7d: 7 j
   window-30d: 30 j
@@ -1404,14 +1404,9 @@ beszel:
   memory: Mémoire
   swap: Swap
   temp: Temp.
-  temp-hottest: Capteur le plus chaud
-  load-1m: Charge (1 min)
-  gpu: GPU
   hostname: Nom d'hôte
   cpu-model: Processeur
-  cores: Cœurs / threads
   kernel: Noyau
-  arch: Architecture
   status:
     up: En ligne
     down: Hors ligne
@@ -1438,3 +1433,100 @@ beszel:
     load15: Charge 15 min
     gpu: GPU
     swap: Swap
+    iowait: Attente E/S CPU
+    steal: Vol de CPU
+    battery: Batterie
+    container-health: Santé des conteneurs
+  filter: Filtrer
+  total: Total
+  chart:
+    cpu:
+      title: Utilisation CPU
+      description: Utilisation moyenne du CPU sur tout le système
+    docker-cpu:
+      title: CPU Docker
+      description: Utilisation CPU moyenne des conteneurs
+    memory:
+      title: Utilisation mémoire
+      description: Utilisation précise au moment de la mesure
+    docker-memory:
+      title: Mémoire Docker
+      description: Mémoire utilisée par les conteneurs
+    disk:
+      title: Utilisation disque
+      description: Occupation de la partition racine
+    disk-io:
+      title: E/S disque
+      description: Débit du système de fichiers racine
+    bandwidth:
+      title: Bande passante
+      description: Trafic réseau des interfaces publiques
+    docker-network:
+      title: Réseau Docker
+      description: Trafic réseau des conteneurs
+    swap:
+      title: Utilisation du swap
+      description: Espace d'échange utilisé par le système
+    load:
+      title: Charge moyenne
+      description: Charge moyenne du système dans le temps
+    temps:
+      title: Température
+      description: Températures des capteurs du système
+    gpu:
+      title: Utilisation GPU
+      description: Utilisation moyenne de chaque GPU
+    gpu-memory:
+      title: Mémoire GPU
+      description: Mémoire utilisée sur chaque GPU
+    gpu-power:
+      title: Consommation GPU
+      description: Puissance moyenne consommée par les GPU
+    fs-usage:
+      title: "Utilisation de {name}"
+      description: "Occupation du disque {name}"
+    fs-io:
+      title: "E/S de {name}"
+      description: "Débit de {name}"
+  series:
+    used: Utilisé
+    arc: ARC ZFS
+    cache: Cache / tampons
+    write: Écriture
+    read: Lecture
+    sent: Envoyé
+    recv: Reçu
+    load: "{n} min"
+  containers:
+    title: Tous les conteneurs
+    description: "Aucun conteneur | 1 conteneur sur cette machine | {count} conteneurs sur cette machine"
+    health: Santé
+    health-1: Démarrage
+    health-2: Sain
+    health-3: Défaillant
+    image: Image
+    updated: Mis à jour
+    updatable: Une image plus récente est disponible
+    empty: Beszel ne liste aucun conteneur sur cette machine.
+  pools:
+    title: Pools de stockage
+    description: Pools Btrfs et ZFS que Beszel lit sur cette machine
+    kind: Type
+    health: Santé
+    used: Utilisé
+    size: Alloué / taille
+    scrub: Dernier scrub
+    raw: brut
+  rules:
+    title: Règles d'alerte
+    description: "Beszel envoie ces alertes via les réglages de notification du compte avec lequel Dozzle se connecte."
+    failed: Impossible de charger les règles d'alerte depuis Beszel.
+    above: Au-dessus de
+    below: En dessous de
+    for: Pendant
+    status-hint: Se déclenche quand la machine tombe ou revient.
+    health-hint: Se déclenche quand un conteneur devient défaillant.
+    "off": "Désactivée"
+    summary: "Au-dessus de {value} pendant {min} min"
+    summary-below: "En dessous de {value} pendant {min} min"
+    save-failed: "Beszel a refusé la modification : {reason}"

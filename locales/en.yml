@@ -1401,10 +1401,10 @@ beszel:
   not-found: Machine not found
   not-found-hint: "It is not in Beszel any more, or you cannot see it."
   view-containers: Containers
-  history: History
   history-failed: Could not load the history from Beszel.
   history-empty: Beszel has no samples for this window yet.
   window-1h: 1h
+  window-12h: 12h
   window-24h: 24h
   window-7d: 7d
   window-30d: 30d
@@ -1412,14 +1412,9 @@ beszel:
   memory: Memory
   swap: Swap
   temp: Temp
-  temp-hottest: Hottest sensor
-  load-1m: Load (1 min)
-  gpu: GPU
   hostname: Hostname
   cpu-model: CPU
-  cores: Cores / threads
   kernel: Kernel
-  arch: Architecture
   status:
     up: Up
     down: Down
@@ -1446,3 +1441,100 @@ beszel:
     load15: Load 15m
     gpu: GPU
     swap: Swap
+    iowait: CPU I/O wait
+    steal: CPU steal
+    battery: Battery
+    container-health: Container health
+  filter: Filter
+  total: Total
+  chart:
+    cpu:
+      title: CPU usage
+      description: Average system-wide CPU utilization
+    docker-cpu:
+      title: Docker CPU usage
+      description: Average CPU utilization of containers
+    memory:
+      title: Memory usage
+      description: Precise utilization at the recorded time
+    docker-memory:
+      title: Docker memory usage
+      description: Memory usage of containers
+    disk:
+      title: Disk usage
+      description: Usage of root partition
+    disk-io:
+      title: Disk I/O
+      description: Throughput of root filesystem
+    bandwidth:
+      title: Bandwidth
+      description: Network traffic of public interfaces
+    docker-network:
+      title: Docker network I/O
+      description: Network traffic of containers
+    swap:
+      title: Swap usage
+      description: Swap space used by the system
+    load:
+      title: Load average
+      description: System load averages over time
+    temps:
+      title: Temperature
+      description: Temperatures of system sensors
+    gpu:
+      title: GPU usage
+      description: Average utilization of each GPU
+    gpu-memory:
+      title: GPU memory
+      description: Memory used on each GPU
+    gpu-power:
+      title: GPU power draw
+      description: Average power consumption of GPUs
+    fs-usage:
+      title: "{name} usage"
+      description: "Disk usage of {name}"
+    fs-io:
+      title: "{name} I/O"
+      description: "Throughput of {name}"
+  series:
+    used: Used
+    arc: ZFS ARC
+    cache: Cache / buffers
+    write: Write
+    read: Read
+    sent: Sent
+    recv: Received
+    load: "{n} min"
+  containers:
+    title: All containers
+    description: "No containers | 1 container on this machine | {count} containers on this machine"
+    health: Health
+    health-1: Starting
+    health-2: Healthy
+    health-3: Unhealthy
+    image: Image
+    updated: Updated
+    updatable: A newer image is available
+    empty: Beszel lists no containers on this machine.
+  pools:
+    title: Storage pools
+    description: Btrfs and ZFS pools Beszel reads on this machine
+    kind: Type
+    health: Health
+    used: Used
+    size: Allocated / size
+    scrub: Last scrub
+    raw: raw
+  rules:
+    title: Alert rules
+    description: "Beszel sends these alerts through the notification settings of the account Dozzle signs in with."
+    failed: Could not load the alert rules from Beszel.
+    above: Above
+    below: Below
+    for: For
+    status-hint: Fires when the machine goes down or comes back.
+    health-hint: Fires when a container turns unhealthy.
+    "off": "Off"
+    summary: "Above {value} for {min} min"
+    summary-below: "Below {value} for {min} min"
+    save-failed: "Beszel refused the change: {reason}"

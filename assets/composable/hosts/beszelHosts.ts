@@ -54,6 +54,8 @@ export type BeszelPoint = {
   cpuMax?: number;
   memUsed: number;
   memTotal: number;
+  memCache?: number;
+  memArc?: number;
   swapUsed: number;
   swapTotal: number;
   diskRead: number;
@@ -61,12 +63,58 @@ export type BeszelPoint = {
   netSent: number;
   netRecv: number;
   load: [number, number, number];
+  /** Used and total bytes per filesystem, the root as "/". */
   disks?: Record<string, [number, number]>;
+  /** Read and write bytes per second per extra filesystem or pool. */
+  diskIO?: Record<string, [number, number]>;
   temps?: Record<string, number>;
   gpus?: Record<string, BeszelGPU>;
 };
 
-export type BeszelHistory = { systemId: string; window: string; step: number; points: BeszelPoint[] };
+/** Per container at one time: [cpu %, memory bytes, sent B/s, received B/s]. */
+export type BeszelContainerPoint = { t: number; c: Record<string, [number, number, number, number]> };
+
+export type BeszelHistory = {
+  systemId: string;
+  window: string;
+  since: number;
+  until: number;
+  step: number;
+  points: BeszelPoint[];
+  containers?: BeszelContainerPoint[];
+};
+
+export type BeszelContainer = {
+  id: string;
+  name: string;
+  image: string;
+  status: string;
+  /** 0 none, 1 starting, 2 healthy, 3 unhealthy. */
+  health: number;
+  cpu: number;
+  memory: number;
+  net: number;
+  ports?: string;
+  updatable?: boolean;
+  updated: number;
+};
+
+export type BeszelPool = {
+  id: string;
+  name: string;
+  kind: string;
+  health?: string;
+  size: number;
+  alloc: number;
+  free: number;
+  raw?: boolean;
+  scrub?: string;
+  updated?: number;
+};
+
+export type BeszelInventory = { containers: BeszelContainer[]; pools: BeszelPool[] };
+
+export type BeszelAlertRule = { name: string; value: number; min: number; triggered?: boolean };
 
 export type BeszelAlert = {
   id: string;
@@ -84,7 +132,7 @@ export type BeszelAlert = {
 
 export type BeszelAlerts = { active: BeszelAlert[]; history: BeszelAlert[] };
 
-export const BESZEL_WINDOWS = ["1h", "24h", "7d", "30d"] as const;
+export const BESZEL_WINDOWS = ["1h", "12h", "24h", "7d", "30d"] as const;
 export type BeszelWindow = (typeof BESZEL_WINDOWS)[number];
 
 // How often the list and the alerts are read again while something shows them.
@@ -144,8 +192,34 @@ export function useBeszelHosts() {
   return { enabled, systems, alerts, loaded, failed, refresh };
 }
 
+const systemPath = (id: string) => `/api/beszel/systems/${encodeURIComponent(id)}`;
+
 export async function fetchBeszelHistory(id: string, window: BeszelWindow): Promise<BeszelHistory> {
-  return read<BeszelHistory>(`/api/beszel/systems/${encodeURIComponent(id)}/history?window=${window}`);
+  return read<BeszelHistory>(`${systemPath(id)}/history?window=${window}`);
+}
+
+export async function fetchBeszelInventory(id: string): Promise<BeszelInventory> {
+  const answer = await read<BeszelInventory>(`${systemPath(id)}/inventory`);
+  return { containers: answer.containers ?? [], pools: answer.pools ?? [] };
+}
+
+export async function fetchBeszelAlertRules(id: string): Promise<BeszelAlertRule[]> {
+  return (await read<{ rules: BeszelAlertRule[] | null }>(`${systemPath(id)}/alert-rules`)).rules ?? [];
+}
+
+/** Creates or replaces a rule; value is ignored for the rules without a threshold. */
+export async function saveBeszelAlertRule(id: string, rule: BeszelAlertRule): Promise<void> {
+  const res = await fetch(withBase(`${systemPath(id)}/alert-rules/${encodeURIComponent(rule.name)}`), {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ value: rule.value, min: rule.min }),
+  });
+  if (!res.ok) throw new Error((await res.text()).trim() || `answered ${res.status}`);
+}
+
+export async function deleteBeszelAlertRule(id: string, name: string): Promise<void> {
+  const res = await fetch(withBase(`${systemPath(id)}/alert-rules/${encodeURIComponent(name)}`), { method: "DELETE" });
+  if (!res.ok) throw new Error((await res.text()).trim() || `answered ${res.status}`);
 }
 
 // Beszel names its alert rules by metric. The ones it ships with get a
@@ -162,6 +236,10 @@ const ALERT_LABELS: Record<string, string> = {
   LoadAvg15: "beszel.alert-name.load15",
   GPU: "beszel.alert-name.gpu",
   Swap: "beszel.alert-name.swap",
+  CPUIOWait: "beszel.alert-name.iowait",
+  CPUSteal: "beszel.alert-name.steal",
+  Battery: "beszel.alert-name.battery",
+  ContainerHealth: "beszel.alert-name.container-health",
 };
 
 export function beszelAlertLabel(t: (key: string) => string, name: string): string {
@@ -173,7 +251,7 @@ export function beszelAlertLabel(t: (key: string) => string, name: string): stri
 export function beszelAlertUnit(name: string): string {
   if (name === "Temperature") return "°C";
   if (name === "Bandwidth") return " MB/s";
-  if (name.startsWith("LoadAvg") || name === "Status") return "";
+  if (name.startsWith("LoadAvg") || name === "Status" || name === "ContainerHealth") return "";
   return "%";
 }
 
