@@ -284,6 +284,19 @@ export function beszelDiskName(name: string): string {
   return UUID.test(name) ? name.slice(0, 8) : name;
 }
 
+/**
+ * The fullest filesystem's usage in percent, since that is the one that runs
+ * out; the root disk's when Beszel sends no per-filesystem list. The card and
+ * the table both show this, so the two views agree.
+ */
+export function fullestDiskPct(system: BeszelSystem): number | undefined {
+  let best: number | undefined;
+  for (const d of system.latest?.disks ?? []) {
+    if (d.total > 0 && (best === undefined || d.used / d.total > best)) best = d.used / d.total;
+  }
+  return best === undefined ? system.diskPct : best * 100;
+}
+
 /** The hottest sensor, which is the one worth a look. */
 export function hottestSensor(temps?: Record<string, number>): { name: string; value: number } | undefined {
   let best: { name: string; value: number } | undefined;

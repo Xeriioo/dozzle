@@ -104,7 +104,7 @@ function sortBy(key: Key) {
 const sortValue = (s: BeszelSystem, key: Key): number | string => {
   if (key === "load") return s.load[0];
   // A machine that is not up has no usage: it sorts last whichever way.
-  const v = s[key];
+  const v = key === "diskPct" ? fullestDiskPct(s) : s[key];
   return v ?? "";
 };
 const rows = computed(() => {
@@ -117,8 +117,9 @@ const rows = computed(() => {
   });
 });
 
-const value = (s: BeszelSystem, key: Meter) => s[key];
-const width = (s: BeszelSystem, key: Meter) => Math.min(100, Math.max(0, s[key] ?? 0));
+// Disk is the fullest filesystem, as on the cards.
+const value = (s: BeszelSystem, key: Meter) => (key === "diskPct" ? fullestDiskPct(s) : s[key]);
+const width = (s: BeszelSystem, key: Meter) => Math.min(100, Math.max(0, value(s, key) ?? 0));
 // The UsageMeter thresholds: warning past 70%, error past 90%.
 const fill = (pct: number) => (pct > 90 ? "bg-error" : pct > 70 ? "bg-warning" : "bg-primary");
 const dot = (status: string) =>

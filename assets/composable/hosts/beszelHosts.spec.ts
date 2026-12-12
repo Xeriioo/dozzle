@@ -6,7 +6,16 @@ vi.mock("@/stores/config", () => ({
   withBase: (path: string) => path,
 }));
 
-import { beszelAlertLabel, beszelAlertUnit, beszelDiskName, beszelUptime, hottestSensor } from "./beszelHosts";
+import {
+  beszelAlertLabel,
+  beszelAlertUnit,
+  beszelDiskName,
+  beszelUptime,
+  fullestDiskPct,
+  hottestSensor,
+  type BeszelSnapshot,
+  type BeszelSystem,
+} from "./beszelHosts";
 
 describe("beszelHosts helpers", () => {
   test("uptime keeps the two largest units", () => {
@@ -21,6 +30,19 @@ describe("beszelHosts helpers", () => {
     expect(beszelDiskName("3badd5dd-6166-45d5-80fe-70ce50a04264")).toBe("3badd5dd");
     expect(beszelDiskName("/")).toBe("/");
     expect(beszelDiskName("data")).toBe("data");
+  });
+
+  test("disk usage is the fullest filesystem, else the root", () => {
+    const base = { diskPct: 46 } as BeszelSystem;
+    expect(fullestDiskPct(base)).toBe(46);
+    const latest = {
+      disks: [
+        { name: "/", used: 46, total: 100 },
+        { name: "pool", used: 71, total: 100 },
+        { name: "empty", used: 0, total: 0 },
+      ],
+    } as BeszelSnapshot;
+    expect(fullestDiskPct({ ...base, latest })).toBe(71);
   });
 
   test("hottest sensor wins", () => {
