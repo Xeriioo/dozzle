@@ -91,7 +91,7 @@ const domain = computed<[number, number]>(() => {
 
 const long = computed(() => window.value === "7d" || window.value === "30d");
 const axisClock = useMetricsClock(() =>
-  long.value ? { month: "short", day: "numeric" } : { hour: "2-digit", minute: "2-digit" },
+  long.value ? { month: "short", day: "numeric" } : { hour: "numeric", minute: "2-digit" },
 );
 const pointClock = useMetricsClock(() =>
   window.value === "1h"

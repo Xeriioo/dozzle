@@ -1,7 +1,11 @@
 <template>
   <!-- Beszel's alerts, read only: what fires now, or what fired lately. The
        severity rides on the icon; the panel stays neutral. -->
-  <div class="border-base-content/15 bg-base-200/40 divide-base-content/10 divide-y rounded-lg border" data-beszel-alerts>
+  <div
+    class="divide-base-content/10 divide-y"
+    :class="{ 'border-base-content/15 bg-base-200/40 rounded-lg border': !flush }"
+    data-beszel-alerts
+  >
     <component
       :is="(alert.systemId ? RouterLink : 'div') as Component"
       v-for="alert in alerts"
@@ -51,7 +55,8 @@ import type { Component } from "vue";
 import { RouterLink } from "vue-router";
 import { beszelAlertLabel, beszelAlertUnit, type BeszelAlert } from "@/composable/hosts/beszelHosts";
 
-const { alerts } = defineProps<{ alerts: BeszelAlert[] }>();
+// flush: rows only, for a list that sits inside a panel which already draws the border.
+const { alerts, flush = false } = defineProps<{ alerts: BeszelAlert[]; flush?: boolean }>();
 
 const { t } = useI18n();
 const label = (name: string) => beszelAlertLabel(t, name);

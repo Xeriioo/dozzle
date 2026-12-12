@@ -20,7 +20,7 @@
           <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
             <div class="flex min-w-0 flex-1 items-center gap-2">
               <span class="size-2.5 shrink-0 rounded-full" :class="dotClass"></span>
-              <h2 class="truncate text-2xl font-bold">{{ system.name }}</h2>
+              <h2 class="min-w-0 text-2xl font-bold break-words">{{ system.name }}</h2>
               <span
                 v-if="system.status !== 'up'"
                 class="status-pill"
@@ -92,12 +92,12 @@
         />
 
         <div class="mt-4 grid items-start gap-4 lg:grid-cols-2">
-          <section class="min-w-0" data-host-alerts>
-            <h3 class="text-base-content/60 mb-2 text-xs font-semibold tracking-wide uppercase">
-              {{ $t("beszel.alerts-history") }}
-            </h3>
-            <BeszelAlertList v-if="pastAlerts.length" :alerts="pastAlerts" />
-            <p v-else class="text-base-content/60 text-sm">{{ $t("beszel.no-alerts") }}</p>
+          <section class="border-base-content/15 bg-base-200/40 min-w-0 rounded-lg border" data-host-alerts>
+            <header class="border-base-content/10 border-b p-4">
+              <h3 class="text-sm font-semibold">{{ $t("beszel.alerts-history") }}</h3>
+            </header>
+            <BeszelAlertList v-if="pastAlerts.length" :alerts="pastAlerts" flush />
+            <p v-else class="text-base-content/60 p-4 text-sm">{{ $t("beszel.no-alerts") }}</p>
           </section>
           <BeszelAlertRules :system-id="system.id" :has-gpu="!!system.latest?.gpus?.length" />
         </div>
@@ -205,7 +205,7 @@ const domain = computed<[number, number]>(() => {
 // Clock times up to a day, dates past that, as Beszel's axis reads.
 const long = computed(() => window.value === "7d" || window.value === "30d");
 const axisClock = useMetricsClock(() =>
-  long.value ? { month: "short", day: "numeric" } : { hour: "2-digit", minute: "2-digit" },
+  long.value ? { month: "short", day: "numeric" } : { hour: "numeric", minute: "2-digit" },
 );
 const pointClock = useMetricsClock(() =>
   window.value === "1h"

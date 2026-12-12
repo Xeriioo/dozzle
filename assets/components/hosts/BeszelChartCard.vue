@@ -9,7 +9,7 @@
         <h3 class="truncate text-sm font-semibold" :title="chart.title">{{ chart.title }}</h3>
         <p v-if="chart.description" class="text-base-content/60 truncate text-xs" :title="chart.description">{{ chart.description }}</p>
       </div>
-      <label v-if="chart.many" class="input input-xs border-base-content/20 w-36 shrink-0">
+      <label v-if="chart.many" class="input input-xs border-base-content/20 w-24 shrink-0 sm:w-36">
         <mdi:magnify class="size-3.5 opacity-60" />
         <input v-model="filter" type="search" :placeholder="$t('beszel.filter')" data-chart-filter />
       </label>
