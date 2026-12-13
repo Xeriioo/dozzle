@@ -83,6 +83,7 @@ function statRecords(collection, filter) {
 function items(collection, filter) {
   const { system } = parseFilter(filter);
   const now = pbTime(Date.now());
+  const nowMs = Date.now();
   switch (collection) {
     case "systems":
       return systems.map((s) => ({
@@ -120,7 +121,7 @@ function items(collection, filter) {
         net: 1000,
         ports: "",
         updatable: false,
-        updated: now,
+        updated: nowMs,
       }));
     case "alerts":
       // Firing rules (none) versus the account's rules on one system.
