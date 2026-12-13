@@ -1,0 +1,192 @@
+name: Homelab rebase
+
+# Keeps the fork on the latest Dozzle release, like the Komodo fork does:
+# - daily, or by hand: look for an upstream release newer than the one `homelab`
+#   is based on.
+# - if there is one, replay the fork's commits on it in `rebase/<tag>`, run the
+#   checks (Go, JS, E2E smoke) on that branch, and open a PR into `homelab`.
+# - on conflicts, open an issue naming the files and push nothing.
+# `homelab` itself is never pushed to. Merging the PR is a human decision.
+#
+# The fork's commits are replayed without their .github changes (the GitHub
+# token may not push workflow edits), then homelab's .github is restored as is,
+# so upstream's own workflows never come along.
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+    inputs:
+      force_tag:
+        description: Upstream tag to rebase onto instead of the latest release (e.g. v11.6.2)
+        type: string
+        default: ""
+      base_branch:
+        description: Branch to rebase
+        type: string
+        default: homelab
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: homelab-rebase
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_REPO: amir20/dozzle
+
+jobs:
+  rebase:
+    name: Rebase on upstream
+    if: github.repository == 'Xeriioo/dozzle'
+    runs-on: ubuntu-latest
+    outputs:
+      pushed: ${{ steps.replay.outputs.pushed }}
+      branch: ${{ steps.replay.outputs.branch }}
+      tag: ${{ steps.target.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.base_branch || 'homelab' }}
+          fetch-depth: 0
+          token: ${{ secrets.HOMELAB_PAT || github.token }}
+
+      - name: Resolve the target tag
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE_TAG: ${{ inputs.force_tag }}
+        run: |
+          set -euo pipefail
+          git fetch --quiet --no-tags "https://github.com/$UPSTREAM_REPO.git" '+refs/tags/v*:refs/tags/v*'
+          base=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' HEAD)
+          if [ -n "$FORCE_TAG" ]; then
+            git rev-parse --verify --quiet "refs/tags/$FORCE_TAG" > /dev/null || { echo "::error::$FORCE_TAG is not an upstream tag"; exit 1; }
+            latest=$FORCE_TAG
+          else
+            latest=$(gh api "repos/$UPSTREAM_REPO/releases/latest" --jq .tag_name)
+          fi
+          newest=$(printf '%s\n' "$base" "$latest" | sort -V | tail -n 1)
+          echo "base=$base latest=$latest"
+          {
+            echo "base=$base"
+            echo "tag=$latest"
+            if [ "$newest" = "$latest" ] && [ "$latest" != "$base" ]; then echo "update=true"; else echo "update=false"; fi
+          } >> "$GITHUB_OUTPUT"
+          if [ "$latest" = "$base" ] || [ "$newest" != "$latest" ]; then
+            echo "### Up to date" >> "$GITHUB_STEP_SUMMARY"
+            echo "\`${{ inputs.base_branch || 'homelab' }}\` is based on \`$base\`, upstream is at \`$latest\`. Nothing to do." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Skip when a rebase PR is already open
+        id: existing
+        if: steps.target.outputs.update == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.target.outputs.tag }}
+        run: |
+          n=$(gh pr list --head "rebase/$TAG" --state open --json number --jq length)
+          echo "open=$([ "$n" != 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          [ "$n" = 0 ] || echo "A PR from rebase/$TAG is already open." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Replay the fork on the new release
+        id: replay
+        if: steps.target.outputs.update == 'true' && steps.existing.outputs.open == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ steps.target.outputs.base }}
+          TAG: ${{ steps.target.outputs.tag }}
+          SOURCE: ${{ inputs.base_branch || 'homelab' }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898273+github-actions[bot]@users.noreply.github.com"
+          branch="rebase/$TAG"
+          git checkout -q -B "$branch" "refs/tags/$TAG"
+
+          if ! git format-patch --stdout --no-merges --keep-subject "$BASE..origin/$SOURCE" -- . ':(exclude).github' | git am --3way --quiet; then
+            files=$(git diff --name-only --diff-filter=U | sed 's/^/- `/; s/$/`/')
+            git am --abort || true
+            {
+              echo "Replaying \`$SOURCE\` from \`$BASE\` onto \`$TAG\` hit conflicts."
+              echo
+              echo "Conflicting files:"
+              echo "$files"
+              echo
+              echo "Run: \`git rebase --onto $TAG $BASE $SOURCE\` on a clone, fix them, and push \`rebase/$TAG\` by hand."
+              echo "Run log: ${GITHUB_SERVER_URL}/${REPO}/actions/runs/${GITHUB_RUN_ID}"
+            } > "$RUNNER_TEMP/issue.md"
+            title="Homelab rebase onto $TAG has conflicts"
+            existing=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+            if [ -n "$existing" ]; then
+              gh issue comment "$existing" --body-file "$RUNNER_TEMP/issue.md"
+            else
+              gh issue create --title "$title" --body-file "$RUNNER_TEMP/issue.md"
+            fi
+            echo "::error::conflicts while rebasing onto $TAG"
+            exit 1
+          fi
+
+          # Keep the fork's own .github exactly as it is on homelab.
+          git rm -r -q --ignore-unmatch .github
+          git checkout "origin/$SOURCE" -- .github
+          if ! git diff --cached --quiet; then
+            git commit -q -m "chore(ci): keep the homelab workflows on $TAG"
+          fi
+
+          [ "$branch" != "$SOURCE" ] && [ "$branch" != homelab ] && [ "$branch" != main ] || { echo "::error::refusing to push $branch"; exit 1; }
+          git push --force origin "HEAD:refs/heads/$branch"
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+
+  checks:
+    name: Checks
+    needs: rebase
+    if: needs.rebase.outputs.pushed == 'true'
+    uses: ./.github/workflows/homelab-checks.yml
+    with:
+      ref: ${{ needs.rebase.outputs.branch }}
+
+  pr:
+    name: Open the PR
+    needs: [rebase, checks]
+    if: ${{ !cancelled() && needs.rebase.outputs.pushed == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open a PR into homelab
+        env:
+          GH_TOKEN: ${{ secrets.HOMELAB_PAT || github.token }}
+          TAG: ${{ needs.rebase.outputs.tag }}
+          BRANCH: ${{ needs.rebase.outputs.branch }}
+          CHECKS: ${{ needs.checks.result }}
+          TARGET: ${{ inputs.base_branch || 'homelab' }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -uo pipefail
+          run="${GITHUB_SERVER_URL}/${REPO}/actions/runs/${GITHUB_RUN_ID}"
+          {
+            echo "Rebases \`$TARGET\` onto upstream \`$TAG\`."
+            echo
+            echo "Checks (Go, JS, E2E smoke): **$CHECKS**. $run"
+            echo
+            echo "Before merging: re-test the Beszel service account (its schema is internal to Beszel)."
+          } > body.md
+          draft=()
+          [ "$CHECKS" = success ] || draft=(--draft)
+          if gh pr create --repo "$REPO" --base "$TARGET" --head "$BRANCH" --title "chore: rebase on Dozzle $TAG" --body-file body.md "${draft[@]}"; then
+            exit 0
+          fi
+          # Actions may not be allowed to open PRs on this repo: leave an issue with the link instead.
+          {
+            echo "\`$BRANCH\` is pushed and ready (checks: $CHECKS), but Actions could not open the PR."
+            echo
+            echo "Open it: ${GITHUB_SERVER_URL}/${REPO}/compare/${TARGET}...${BRANCH}?expand=1"
+            echo "Run: $run"
+            echo
+            echo "To let the workflow open it itself, enable \"Allow GitHub Actions to create and approve pull requests\" in the repo's Actions settings, or add a \`HOMELAB_PAT\` secret."
+          } > issue.md
+          gh issue create --repo "$REPO" --title "Homelab rebase onto $TAG is ready" --body-file issue.md

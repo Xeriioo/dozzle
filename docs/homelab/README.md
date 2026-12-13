@@ -113,13 +113,31 @@ answer kept (flagged stale) when a refresh fails.
 - No local builds. The devcontainer and Unraid are a small, critical production
   host: no `go build`/`go test` of the module, no `bun install`/`bun run build`,
   no `docker build`. Light checks only (`gofmt`, `yq`, `playwright-cli`).
+- `.github/workflows/homelab-checks.yml` (reusable) holds the fork's checks: Go tests of
+  the touched packages, typecheck + vitest, and the E2E smoke test. The image and rebase
+  workflows both call it.
 - `.github/workflows/homelab-image.yml` runs on every push to `homelab` on remote
-  `fork` (Xeriioo/dozzle): Go tests of the touched packages, typecheck + vitest,
-  then builds `ghcr.io/xeriioo/dozzle:beszel`. A new push cancels the running one.
+  `fork` (Xeriioo/dozzle): the checks, then builds `ghcr.io/xeriioo/dozzle:beszel`.
+  A new push cancels the running one. The upstream version is read from the branch's
+  history, so a rebase needs no workflow edit.
+- `.github/workflows/homelab-rebase.yml`, daily and by hand (input `force_tag`, e.g.
+  to check a tag by hand): when upstream has a release newer than the one `homelab` sits
+  on, it replays the fork's commits (without `.github`, which stays as on `homelab`)
+  onto it in `rebase/<tag>`, runs the checks, and opens a PR into `homelab` (a draft when
+  the checks fail). On conflicts it opens an issue listing the files and pushes nothing.
+  It never pushes to `homelab`; merging is up to a human. If Actions may not open PRs,
+  it opens an issue with the compare link instead (enable "Allow GitHub Actions to create
+  pull requests" or add a `HOMELAB_PAT` secret to have it open the PR itself).
+- `e2e-homelab/`: the Playwright smoke test (Chromium only), apart from upstream's `e2e/`.
+  It runs the built binary next to `e2e-homelab/fake-hub.mjs` (a fake Beszel hub with the
+  PocketBase shapes `internal/beszel` reads, two systems) and a real `smoke-web` container.
+  It checks the Machines list (2 systems), a machine page with drawn charts, the container
+  metrics rail, and the journey Machines, machine, container logs, and back. When the
+  Beszel provider reads a new field, add it to `fake-hub.mjs`.
 - Watching CI: check once, then fixed waits (`sleep 240` in the background), at most
   about eight checks per run. No tight polling loops.
 - The image reuses upstream's agent certs from `amir20/dozzle:${UPSTREAM_VERSION}`,
-  so it talks to stock agents of that release. Bump `UPSTREAM_VERSION` on rebase.
+  so it talks to stock agents of that release (the version comes from the branch's tags).
 
 ## Visual test loop
 
@@ -155,6 +173,5 @@ root, which is excluded through `.git/info/exclude`, never committed. At the end
 ## Rebasing on upstream
 
 Keep new code in new files. The conflict-prone files are the upstream touch
-points listed above. After a rebase, bump `UPSTREAM_VERSION` in the workflow and
-re-test the service account: Beszel's PocketBase schema is internal and can change
+points listed above. After a rebase, re-test the service account: Beszel's PocketBase schema is internal and can change
 between releases. Background and line-level map: [DISCOVERY.md](DISCOVERY.md).

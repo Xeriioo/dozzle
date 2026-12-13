@@ -16,51 +16,32 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  UPSTREAM_VERSION: v11.6.2
   IMAGE: ghcr.io/xeriioo/dozzle
 
 jobs:
-  go-test:
-    name: Go Tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
-      - name: Generate dependencies
-        run: just fake-assets certs
-      - name: Vet touched packages
-        run: go vet ./internal/beszel/... ./internal/cli/... ./internal/web/...
-      - name: Test touched packages
-        run: go test -race -count 1 -timeout 120s ./internal/beszel/... ./internal/cli/... ./internal/web/...
-
-  js-test:
-    name: JavaScript Tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: package.json
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-      - name: Typecheck
-        run: bun run typecheck
-      - name: Unit tests
-        if: ${{ !cancelled() }}
-        run: bun run test --run
+  checks:
+    name: Checks
+    uses: ./.github/workflows/homelab-checks.yml
 
   image:
     name: Build and push
-    needs: [go-test, js-test]
+    needs: [checks]
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # The release this branch sits on, found from history so a rebase needs no
+      # workflow edit (the GitHub token may not push those).
+      - name: Resolve the upstream version
+        run: |
+          set -euo pipefail
+          git fetch --quiet --no-tags https://github.com/amir20/dozzle.git '+refs/tags/v*:refs/tags/v*'
+          echo "UPSTREAM_VERSION=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' HEAD)" >> "$GITHUB_ENV"
 
       # Agents only accept a hub holding the same shared cert pair as their own
       # build. Upstream's release pair lives in its secrets, so take it from the
