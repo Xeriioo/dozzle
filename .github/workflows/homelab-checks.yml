@@ -86,7 +86,7 @@ jobs:
         run: bun x playwright install --with-deps chromium
       - name: Smoke test
         env:
-          DOZZLE_BIN: ./dozzle
+          DOZZLE_BIN: ${{ github.workspace }}/dozzle
         run: bun x playwright test -c e2e-homelab/playwright.config.ts
       - name: Upload the report
         if: ${{ failure() }}
