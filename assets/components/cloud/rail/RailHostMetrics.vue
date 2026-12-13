@@ -179,6 +179,7 @@
           @hover-value="(_: number, index: number, bars: number) => (hovered = { index, bars })"
           @hover-end="hovered = null"
         />
+        <p v-if="chart.legend" class="text-base-content/40 mt-1 font-mono text-xs" data-legend>{{ chart.legend }}</p>
       </section>
 
       <div dir="ltr" class="text-base-content/40 mt-3 flex justify-between font-mono text-xs tabular-nums" data-range>
@@ -546,6 +547,7 @@ const charts = computed<Chart[]>(() => {
       (p) => p.diskRead,
       (p) => p.diskWrite,
       ["W ", "R "],
+      [t("beszel.series.write"), t("beszel.series.read")],
     ),
   ].filter((c): c is Chart => c !== undefined);
 });

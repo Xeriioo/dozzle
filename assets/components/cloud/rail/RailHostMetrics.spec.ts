@@ -72,6 +72,7 @@ async function render() {
               },
               label: { cpu: "CPU", mem: "MEM", network: "Network", "disk-io": "Disk I/O" },
               analytics: { avg: "Avg" },
+              beszel: { series: { sent: "Sent", recv: "Received", write: "Write", read: "Read" } },
             },
           },
         }),
@@ -130,6 +131,8 @@ describe("<RailHostMetrics />", () => {
     ).toEqual([30, 50]);
     expect(memory.findComponent(BarChartStub).props("chartData")[0].value).toBe(3 * GB);
     expect(network.findComponent(BarChartStub).props("chartData")[0].value).toBe(450);
+    // The arrows are named under the chart, not left to guess.
+    expect(network.find("[data-legend]").text()).toBe("↑ Sent · ↓ Received");
     // No disk rates from Cloud: hidden rather than drawn as idle.
     expect(disk).toBeUndefined();
     // A few hosts are one segment each.

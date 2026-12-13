@@ -17,6 +17,9 @@ export type Chart = {
   // What the header says with the pointer elsewhere, and on a hovered bar.
   rest: Readout;
   at: (span: [number, number]) => Readout;
+  // What the I/O marks stand for ("↑ Sent · ↓ Received"), so the arrows are
+  // never left for the reader to guess.
+  legend?: string;
 };
 
 // What every chart in one panel shares: the translator, the bucket width in ms,
@@ -87,6 +90,8 @@ export function ioChart<P>(
   inOf: (p: P) => number | undefined,
   outOf: (p: P) => number | undefined,
   [outMark, inMark]: [string, string] = ["↑", "↓"],
+  // The words behind the marks, out first; defaults to sent/received.
+  [outWord, inWord]: [string, string] = [t("beszel.series.sent"), t("beszel.series.recv")],
 ): Chart | undefined {
   // Absent on an older cloud: hidden, rather than a flat line that reads as idle.
   if (!points.some((p) => inOf(p) !== undefined || outOf(p) !== undefined)) return undefined;
@@ -104,6 +109,7 @@ export function ioChart<P>(
       main: `${outMark}${formatRate(mean(outs, span))} ${inMark}${formatRate(mean(ins, span))}`,
       aside: "",
     }),
+    legend: `${outMark.trim()} ${outWord} · ${inMark.trim()} ${inWord}`,
   };
 }
 

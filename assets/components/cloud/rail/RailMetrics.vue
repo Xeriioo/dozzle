@@ -82,6 +82,7 @@
               @hover-end="hovered = null"
             />
           </button>
+          <p v-if="chart.legend" class="text-base-content/40 mt-1 font-mono text-xs" data-legend>{{ chart.legend }}</p>
         </section>
 
         <MetricsTimeline
@@ -346,6 +347,8 @@ const charts = computed(() => {
       "text-base-content/60",
       (p) => p.diskRead,
       (p) => p.diskWrite,
+      ["↑", "↓"],
+      [t("beszel.series.write"), t("beszel.series.read")],
     ),
   ].filter((c): c is Chart => c !== undefined);
 });
