@@ -13,6 +13,8 @@ name: Homelab rebase
 # so upstream's own workflows never come along.
 
 on:
+  push: # TEMP: lets the branch run before the workflow exists on main
+    branches: [homelab-ci-rebase]
   schedule:
     - cron: "17 4 * * *"
   workflow_dispatch:

@@ -5,6 +5,8 @@ name: Homelab checks
 # Playwright smoke test (e2e-homelab/) against a fake Beszel hub.
 
 on:
+  push: # TEMP: lets the branch run before the workflow exists on main
+    branches: [homelab-ci-rebase]
   workflow_call:
     inputs:
       ref:
