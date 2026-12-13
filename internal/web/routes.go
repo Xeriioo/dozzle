@@ -425,6 +425,8 @@ func createRouter(h *handler) *chi.Mux {
 
 				// Beszel hosts page (read only, mounted only with a hub)
 				h.beszelRoutes(r)
+				// Supervision pages (read only, mounted only with a homelab source)
+				h.homelabRoutes(r)
 
 				// Cloud API
 				r.Route("/cloud", func(r chi.Router) {

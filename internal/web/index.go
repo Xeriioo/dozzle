@@ -236,7 +236,8 @@ func (h *handler) executeTemplate(w http.ResponseWriter, req *http.Request) {
 		config["cloudConfig"] = h.cloudConfigPayload()
 		config["beszelMetrics"] = h.config.Cloud.BeszelMetrics
 		// Which supervision pages exist, so the nav and the palette list only those.
-		if features := h.config.Cloud.Homelab.Features(); features != nil {
+		// They are host wide, so a user with a container filter gets none.
+		if features := h.config.Cloud.Homelab.Features(); features != nil && !h.restrictedUser(req) {
 			config["homelab"] = features
 		}
 		config["dataPersisted"] = profile.Persisted()
