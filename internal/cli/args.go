@@ -72,6 +72,11 @@ type Args struct {
 	BeszelEmail            string              `arg:"--beszel-email,env:DOZZLE_BESZEL_EMAIL" help:"sets the Beszel user Dozzle signs in as. Give it read-only access to the systems to show."`
 	BeszelPassword         string              `arg:"--beszel-password,env:DOZZLE_BESZEL_PASSWORD" help:"sets that Beszel user's password."`
 	BeszelHosts            string              `arg:"--beszel-hosts,env:DOZZLE_BESZEL_HOSTS" help:"maps Dozzle host names to Beszel system names, such as host-a=system-a,host-b=system-b. Empty matches them by name."`
+	HomelabGlanceData      string              `arg:"--homelab-glance-data,env:DOZZLE_HOMELAB_GLANCE_DATA" help:"reads disks.json and backups.json written by the Glance collector, from a mounted directory or an http(s) URL."`
+	HomelabCrowdsecURL     string              `arg:"--homelab-crowdsec-url,env:DOZZLE_HOMELAB_CROWDSEC_URL" help:"reads active decisions from this CrowdSec Local API, such as http://10.10.0.3:8180."`
+	HomelabCrowdsecKey     string              `arg:"--homelab-crowdsec-key,env:DOZZLE_HOMELAB_CROWDSEC_KEY" help:"sets the CrowdSec bouncer key (read-only by design) the Local API is read with."`
+	HomelabCrowdsecMetrics string              `arg:"--homelab-crowdsec-metrics-url,env:DOZZLE_HOMELAB_CROWDSEC_METRICS_URL" help:"reads alert counts and engine heartbeats from the Local API's Prometheus endpoint, such as http://10.10.0.3:6060/metrics."`
+	HomelabLinks           string              `arg:"--homelab-links,env:DOZZLE_HOMELAB_LINKS" help:"links each supervision page to the tool it reads, such as backrest=https://backrest.lan,glance=https://glance.lan."`
 	Healthcheck            *HealthcheckCmd     `arg:"subcommand:healthcheck" help:"checks if the server is running"`
 	Generate               *GenerateCmd        `arg:"subcommand:generate" help:"generates a configuration file for simple auth"`
 	GenerateCerts          *GenerateCertsCmd   `arg:"subcommand:generate-certs" help:"generates a unique certificate and key for agent connections"`

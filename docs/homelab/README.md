@@ -76,6 +76,15 @@ Frontend:
 | `DOZZLE_BESZEL_EMAIL` | Service account Dozzle signs in as. |
 | `DOZZLE_BESZEL_PASSWORD` / `DOZZLE_BESZEL_PASSWORD_FILE` | Its password. Use the `_FILE` form. |
 | `DOZZLE_BESZEL_HOSTS` | `dozzleHost=beszelSystem,...`. Empty matches by name. |
+| `DOZZLE_HOMELAB_GLANCE_DATA` | Glance collector output (`disks.json`, `backups.json`): a mounted directory or an http(s) URL. Unset: no storage or backups page. |
+| `DOZZLE_HOMELAB_CROWDSEC_URL` | CrowdSec Local API, e.g. `http://10.10.0.3:8180`. Unset: no security page. |
+| `DOZZLE_HOMELAB_CROWDSEC_KEY` / `_FILE` | A bouncer key (read-only by design). Use the `_FILE` form. |
+| `DOZZLE_HOMELAB_CROWDSEC_METRICS_URL` | The LAPI's Prometheus endpoint, e.g. `http://10.10.0.3:6060/metrics`: alert counts per scenario and engine heartbeats. |
+| `DOZZLE_HOMELAB_LINKS` | `tool=https://url,...` (`backrest`, `glance`, `crowdsec`, `vlogs`): the "open in" link of each page. |
+
+`internal/homelab/` reads every source through one HTTP client (10 s timeout, 8 MB
+cap) and keeps each answer 45 s, with one shared read in flight and the last good
+answer kept (flagged stale) when a refresh fails.
 
 ## Beszel service account (live homelab)
 
@@ -89,6 +98,15 @@ Frontend:
   rules, not the admin's.
 - The password lives only in `/mnt/cache/appdata/dozzle/secrets/beszel_password`
   on Unraid (root only). Never print it, never copy it into the repo or a log.
+
+## Supervision sources (live homelab)
+
+- CrowdSec: bouncer `dozzle-console` on the srvproxy LAPI, key in
+  `/mnt/cache/appdata/dozzle/secrets/crowdsec_bouncer_key` (root only). A bouncer
+  can only read decisions; a machine account could write, so none is used.
+- Backrest has a single admin user and no read-only role, so the console holds no
+  Backrest credential: backups come from the Glance collector, which reads
+  Backrest's oplog read-only.
 
 ## Build and CI
 

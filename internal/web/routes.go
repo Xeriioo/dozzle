@@ -11,6 +11,7 @@ import (
 
 	"github.com/amir20/dozzle/internal/auth"
 	"github.com/amir20/dozzle/internal/beszel"
+	"github.com/amir20/dozzle/internal/homelab"
 	"github.com/amir20/dozzle/internal/cache"
 	"github.com/amir20/dozzle/internal/cloud"
 	"github.com/amir20/dozzle/internal/container"
@@ -149,6 +150,9 @@ type CloudHooks struct {
 	BeszelMetrics bool
 	// Beszel answers the hosts page. Nil when no Beszel hub is configured.
 	Beszel *beszel.Provider
+	// Homelab answers the supervision pages (storage, backups, security). Nil
+	// when no homelab source is configured.
+	Homelab *homelab.Sources
 
 	// Chat runs one assistant turn. The handler passes the principal it
 	// resolved from the request, so cloud's tool calls for that turn execute

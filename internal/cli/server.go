@@ -181,7 +181,7 @@ func (c ServerCmd) Run(args Args, certs embed.FS) error {
 		cloudClient.Notify()
 	}
 
-	srv := createServer(args, content, freshInstall, hostService, withBeszel(ctx, args, hostService, web.CloudHooks{
+	srv := createServer(args, content, freshInstall, hostService, withHomelab(args, withBeszel(ctx, args, hostService, web.CloudHooks{
 		OnSetup:    cloudClient.Notify,
 		OnUpdate:   cloudClient.Reconnect,
 		SearchLogs: cloudClient.SearchLogs,
@@ -202,7 +202,7 @@ func (c ServerCmd) Run(args Args, certs embed.FS) error {
 			// attach a personal key, this is the only line that changes.
 			return cloudClient.Chat(ctx, message, view, userRef, newThread, principal, apiKeyFunc, emit)
 		},
-	}))
+	})))
 	go srv.RunUsageBeacon(ctx)
 
 	if args.Mode == "server" {

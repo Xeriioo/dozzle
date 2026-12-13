@@ -235,6 +235,10 @@ func (h *handler) executeTemplate(w http.ResponseWriter, req *http.Request) {
 		// It comes out of memory here, so the shell may as well carry it.
 		config["cloudConfig"] = h.cloudConfigPayload()
 		config["beszelMetrics"] = h.config.Cloud.BeszelMetrics
+		// Which supervision pages exist, so the nav and the palette list only those.
+		if features := h.config.Cloud.Homelab.Features(); features != nil {
+			config["homelab"] = features
+		}
 		config["dataPersisted"] = profile.Persisted()
 		// The page counts what only the browser sees and POSTs it; this keeps it from
 		// ever doing so under --no-analytics.

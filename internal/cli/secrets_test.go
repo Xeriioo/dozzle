@@ -103,6 +103,7 @@ func TestFileBackedEnvNamesCoverEverySecret(t *testing.T) {
 		"DOZZLE_AUTH_GITHUB_CLIENT_SECRET",
 		"DOZZLE_AUTH_OIDC_CLIENT_SECRET",
 		"DOZZLE_BESZEL_PASSWORD",
+		"DOZZLE_HOMELAB_CROWDSEC_KEY",
 	}, names)
 
 	// Every name must correspond to a real arg field.

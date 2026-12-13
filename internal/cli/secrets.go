@@ -22,6 +22,7 @@ func fileBackedSecrets(args *Args) map[string]*string {
 		"DOZZLE_AUTH_GITHUB_CLIENT_SECRET": &args.AuthGithubClientSecret,
 		"DOZZLE_AUTH_OIDC_CLIENT_SECRET":   &args.AuthOidcClientSecret,
 		"DOZZLE_BESZEL_PASSWORD":           &args.BeszelPassword,
+		"DOZZLE_HOMELAB_CROWDSEC_KEY":      &args.HomelabCrowdsecKey,
 	}
 }
 
