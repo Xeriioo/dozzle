@@ -19,7 +19,18 @@ UI: keep the current interface. Dozzle's design system, the Beszel-style
 | VictoriaLogs | log history and search across the 3 hosts, including removed containers | stack `unraid/victorialogs`, fed by Vector |
 | Backups | Backrest plans (last run, failures), btrbk snapshots | Backrest API, Glance collector data |
 | Disks and pools | btrfs pool fill and profile, SMART, NVMe wear | Glance collector JSON (`disks.json`) |
-| CrowdSec | active decisions by origin, top IPs and scenarios, AppSec/CRS hits, alerts | LAPI srvproxy `10.10.0.3:8180` (NetBird only), read-only bouncer key |
+| CrowdSec | active decisions by origin, top IPs and scenarios, AppSec/CRS hits, alerts | LAPI srvproxy `10.10.0.3:8180` (NetBird only), see auth split below |
+
+CrowdSec LAPI auth, checked against `pkg/models/localapi_swagger.yaml` (crowdsec
+master, 2026-12-15): a bouncer API key (`APIKeyAuthorizer`) reaches only
+`GET /v1/decisions` and `GET /v1/decisions/stream`. Everything under `/v1/alerts`
+(GET, POST, DELETE) and `DELETE /v1/decisions[/{id}]` need machine auth
+(`JWTAuthorizer`, watcher login on `POST /v1/watchers/login`). So:
+
+- Decisions (active bans, origin, scenario, duration): bouncer key.
+- Alerts, AppSec/CRS hits, per-scenario history: machine credentials, either the
+  `supervision` machine used read-only (only `GET /v1/alerts*`) before phase 3, or
+  aggregates from CrowdSec Prometheus metrics / VictoriaLogs instead of the LAPI.
 
 CrowdSec source facts: `/home/vscodeuser/crowdsec-audit-2026-12-15.md`. The CrowdSec
 config on srvproxy is being tuned by another agent (stream mode, CRS out-of-band, key
@@ -50,8 +61,9 @@ in CI.
 
 - Overview page: one status per domain (machines, containers, backups, disks and
   pools, security), each item links to its detail.
-- Read-only pages for backups, disks and pools, and CrowdSec (active decisions by
-  origin, top IPs and scenarios, AppSec/CRS hits, alerts).
+- Read-only pages for backups, disks and pools, and CrowdSec: active decisions by
+  origin first (bouncer key); alerts, top scenarios and AppSec/CRS hits once machine
+  credentials or a metrics/VictoriaLogs source exist (see the auth split above).
 - Unified alert feed: Beszel alerts, Dozzle notifications, failed backups, disk
   thresholds and CrowdSec, one list with filters. Beszel rules stay editable (already
   done).
@@ -73,8 +85,10 @@ real restart.
 
 Starts after the read-only CrowdSec views have shipped.
 
-- Ban one IP, with a mandatory duration. No permanent ban, no range or CIDR ban.
-- Unban: delete one decision by its id.
+- Ban one IP, with a mandatory duration. No permanent ban, no range or CIDR ban. In the
+  LAPI a manual ban is a `POST /v1/alerts` carrying one decision (what `cscli decisions
+  add` does), so it needs the machine JWT.
+- Unban: `DELETE /v1/decisions/{decision_id}` (machine JWT).
 - Nothing else writes; detection and correlation stay in CrowdSec and VictoriaLogs.
 
 Guardrails:
