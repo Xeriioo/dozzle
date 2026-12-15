@@ -1,9 +1,11 @@
 # Unified supervision plan
 
 Goal: the `homelab` fork becomes the single place to supervise the homelab. It
-observes, it never acts. Komodo, GitLab, Backrest, CrowdSec and the other tools stay
-where they are for any action; the console only links out to them. Dozzle actions and
-shell stay disabled in prod.
+observes and does not act, with one user-approved exception (2026-12-15): ban and unban
+through CrowdSec, see phase 3. Komodo, GitLab, Backrest and the other tools stay where
+they are for any action; the console only links out to them. Dozzle actions and shell
+stay disabled in prod. Detection and correlation stay outside the fork (CrowdSec,
+VictoriaLogs, vmalert + Alertmanager -> ntfy); the fork displays their results.
 
 UI: keep the current interface. Dozzle's design system, the Beszel-style
 `TimeSeriesChart`, the Machines pages. New pages reuse those parts, no new look.
@@ -17,9 +19,13 @@ UI: keep the current interface. Dozzle's design system, the Beszel-style
 | VictoriaLogs | log history and search across the 3 hosts, including removed containers | stack `unraid/victorialogs`, fed by Vector |
 | Backups | Backrest plans (last run, failures), btrbk snapshots | Backrest API, Glance collector data |
 | Disks and pools | btrfs pool fill and profile, SMART, NVMe wear | Glance collector JSON (`disks.json`) |
-| CrowdSec | active decisions (bans), recent alerts | LAPI srvproxy `10.10.0.3:8180`, read-only credentials |
+| CrowdSec | active decisions by origin, top IPs and scenarios, AppSec/CRS hits, alerts | LAPI srvproxy `10.10.0.3:8180` (NetBird only), read-only bouncer key |
 
-Out of scope: any write action, Gatus, Komodo state, GitLab, replacing Glance (Glance
+CrowdSec source facts: `/home/vscodeuser/crowdsec-audit-2026-12-15.md`. The CrowdSec
+config on srvproxy is being tuned by another agent (stream mode, CRS out-of-band, key
+rotation): do not touch srvproxy from this project.
+
+Out of scope: any write action other than phase 3, Gatus, Komodo state, GitLab, replacing Glance (Glance
 stays the home page with links and news).
 
 ## Phases
@@ -44,7 +50,8 @@ in CI.
 
 - Overview page: one status per domain (machines, containers, backups, disks and
   pools, security), each item links to its detail.
-- Read-only pages for backups, disks and pools, and CrowdSec.
+- Read-only pages for backups, disks and pools, and CrowdSec (active decisions by
+  origin, top IPs and scenarios, AppSec/CRS hits, alerts).
 - Unified alert feed: Beszel alerts, Dozzle notifications, failed backups, disk
   thresholds and CrowdSec, one list with filters. Beszel rules stay editable (already
   done).
@@ -61,6 +68,27 @@ against the source tools.
 
 Done when: an incident can be explained without leaving the console, verified on a
 real restart.
+
+### Phase 3: CrowdSec actions (the only write exception)
+
+Starts after the read-only CrowdSec views have shipped.
+
+- Ban one IP, with a mandatory duration. No permanent ban, no range or CIDR ban.
+- Unban: delete one decision by its id.
+- Nothing else writes; detection and correlation stay in CrowdSec and VictoriaLogs.
+
+Guardrails:
+- A dedicated LAPI machine account `supervision`, separate from the read-only bouncer
+  key and revocable on its own. Creating it on srvproxy needs the homelab lead or the
+  user: ask, never create it from this project.
+- Actions only for the Pocket ID admin group; everyone else gets the read views.
+- Confirmation dialog and CSRF protection on both actions.
+- Every action logged to stdout (who, what, when, decision id) so it reaches
+  VictoriaLogs.
+- The central CrowdSec allowlist `homelab` already prevents banning the user's own IPs.
+
+Done when: a test IP is banned for a short duration and unbanned from the console by an
+admin, a non-admin cannot do either, and both actions show up in VictoriaLogs.
 
 ## Rules
 
