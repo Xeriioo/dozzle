@@ -29,6 +29,12 @@ import mdiCogOutline from "~icons/mdi/cog-outline";
 import mdiBellOutline from "~icons/mdi/bell-outline";
 import mdiMonitorDashboard from "~icons/mdi/monitor-dashboard";
 import { machineRoute, useBeszelHosts } from "@/composable/hosts/beszelHosts";
+import { useHomelabEntities } from "@/composable/homelab/homelab";
+import mdiViewDashboardOutline from "~icons/mdi/view-dashboard-outline";
+import mdiBellRingOutline from "~icons/mdi/bell-ring-outline";
+import mdiHarddisk from "~icons/mdi/harddisk";
+import mdiBackupRestore from "~icons/mdi/backup-restore";
+import mdiShieldHalfFull from "~icons/mdi/shield-half-full";
 import mdiBellOffOutline from "~icons/mdi/bell-off-outline";
 import mdiMessageOutline from "~icons/mdi/message-outline";
 import materialSymbolsTerminal from "~icons/material-symbols/terminal";
@@ -239,6 +245,7 @@ export function useCommands() {
   const showDrawer = useDrawer();
   const { available: railAvailable, openRail } = useCloudRail();
   const { systems: beszelSystems } = useBeszelHosts();
+  const homelabEntities = useHomelabEntities();
 
   // What the updates drawer would list, minus what the user already skipped.
   const updatable = computed(() =>
@@ -404,6 +411,53 @@ export function useCommands() {
       keywords: "notifications alerts rules destinations",
       perform: () => router.push({ name: "/notifications" }),
     });
+
+    // Homelab fork: the supervision pages, then every pool and backup job.
+    if (config.homelab) {
+      const pages = [
+        { name: "/overview", icon: mdiViewDashboardOutline, title: "homelab.overview.title", keywords: "overview status health dashboard homelab" },
+        { name: "/alerts", icon: mdiBellRingOutline, title: "homelab.alerts.title", keywords: "alerts problems issues feed homelab" },
+        ...(config.homelab.storage
+          ? [{ name: "/storage", icon: mdiHarddisk, title: "homelab.storage.title", keywords: "disks pools storage smart btrfs nvme" }]
+          : []),
+        ...(config.homelab.backups
+          ? [{ name: "/backups", icon: mdiBackupRestore, title: "homelab.backups.title", keywords: "backups backrest btrbk snapshots restic" }]
+          : []),
+        ...(config.homelab.security
+          ? [{ name: "/security", icon: mdiShieldHalfFull, title: "homelab.security.title", keywords: "security crowdsec decisions bans appsec waf" }]
+          : []),
+      ] as const;
+      for (const page of pages) {
+        list.push({
+          id: `navigation.homelab.${page.name}`,
+          section: "navigation",
+          icon: page.icon,
+          title: t(page.title),
+          keywords: page.keywords,
+          perform: () => router.push({ name: page.name }),
+        });
+      }
+      for (const pool of homelabEntities.value.pools) {
+        list.push({
+          id: `navigation.pool.${pool}`,
+          section: "navigation",
+          icon: mdiHarddisk,
+          title: t("homelab.command.pool", { name: pool }),
+          keywords: `pool disk storage ${pool}`,
+          perform: () => router.push({ name: "/storage", query: { pool } }),
+        });
+      }
+      for (const job of homelabEntities.value.jobs) {
+        list.push({
+          id: `navigation.backup.${job.key}`,
+          section: "navigation",
+          icon: mdiBackupRestore,
+          title: t("homelab.command.backup", { name: job.key }),
+          keywords: `backup backrest ${job.name} ${job.repo}`,
+          perform: () => router.push({ name: "/backups", query: { job: job.key } }),
+        });
+      }
+    }
 
     // Homelab fork: every Beszel machine, by name.
     for (const system of beszelSystems.value) {

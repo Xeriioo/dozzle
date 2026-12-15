@@ -40,6 +40,23 @@
         <mdi:home-variant-outline class="size-6" />
         <span>{{ $t("mobile-nav.home") }}</span>
       </router-link>
+      <!-- Homelab fork: the supervision pages, and the machines they lead to. -->
+      <router-link
+        v-if="config.homelab"
+        :to="{ name: '/overview' }"
+        class="tab-item relative"
+        :class="{ active: active === 'overview' }"
+        data-testid="overview-tab"
+        @click="browsing = false"
+      >
+        <mdi:view-dashboard-outline class="size-6" />
+        <span>{{ $t("homelab.overview.tab") }}</span>
+        <span
+          v-if="problems"
+          class="bg-error absolute top-2 left-1/2 ms-2 size-2 rounded-full"
+          :aria-label="$t('homelab.overview.needs-attention', problems)"
+        ></span>
+      </router-link>
       <button
         type="button"
         class="tab-item"
@@ -88,11 +105,18 @@
 </template>
 
 <script lang="ts" setup>
+import { useHomelabReport } from "@/composable/homelab/homelab";
+
 defineEmits<{ search: [] }>();
 
 const route = useRoute();
 const browsing = ref(false);
 const compact = useCompactOnScroll();
+
+// The dot on the Overview tab: the report's own issues, the cheapest signal that
+// something needs a look. The overview itself says what.
+const { report } = useHomelabReport();
+const problems = computed(() => report.value.issues.length);
 
 watch(
   () => route.fullPath,
@@ -108,6 +132,14 @@ const active = computed(() => {
       return "home";
     case "/notifications":
       return "notifications";
+    case "/overview":
+    case "/alerts":
+    case "/storage":
+    case "/backups":
+    case "/security":
+    case "/hosts/":
+    case "/hosts/[id]":
+      return "overview";
     default:
       return undefined;
   }

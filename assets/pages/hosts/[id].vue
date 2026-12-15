@@ -142,7 +142,15 @@ const { hosts } = useHosts();
 provideChartSync();
 
 const system = computed(() => systems.value.find((s) => s.id === route.params.id));
-const window = ref<BeszelWindow>("1h");
+// The window lives in the URL, so a shared or reloaded link shows the same span.
+const router = useRouter();
+const window = computed<BeszelWindow>({
+  get: () =>
+    (BESZEL_WINDOWS as readonly string[]).includes(route.query.window as string)
+      ? (route.query.window as BeszelWindow)
+      : "1h",
+  set: (value) => router.replace({ query: { ...route.query, window: value === "1h" ? undefined : value } }),
+});
 
 const dotClass = computed(() =>
   system.value?.status === "up" ? "bg-success" : system.value?.status === "down" ? "bg-error" : "bg-base-content/30",

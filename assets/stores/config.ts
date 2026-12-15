@@ -42,6 +42,15 @@ export interface Config {
   cloudConfig?: CloudConfig | null;
   // The metrics panels read from a Beszel hub, so they show without a link.
   beszelMetrics?: boolean;
+  // Homelab fork: which supervision pages this instance can show. Absent when
+  // no source is configured, or for a user with a container filter.
+  homelab?: {
+    storage: boolean;
+    backups: boolean;
+    security: boolean;
+    /** Each tool's own UI, by lowercase name (backrest, glance, crowdsec...). */
+    links: Record<string, string>;
+  };
   disableAvatars: boolean;
   disableSetupWizard: boolean;
   releaseCheckMode: "automatic" | "manual";

@@ -125,7 +125,7 @@ func firstErr(errs ...error) error {
 }
 
 // add folds one source into the report. eval runs only when there is data.
-func (r *Report) add(domain string, m meta,eval func() (int, int64, []Issue)) {
+func (r *Report) add(domain string, m meta, eval func() (int, int64, []Issue)) {
 	if m.failed != nil {
 		r.Domains[domain] = Domain{Status: StatusUnknown, Error: m.failed.Error()}
 		r.Issues = append(r.Issues, sourceIssue(domain, "source", m.failed))

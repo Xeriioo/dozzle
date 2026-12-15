@@ -60,6 +60,12 @@ func crowdsecLAPI(t *testing.T, down *bool) *httptest.Server {
 		case "/metrics":
 			fmt.Fprintln(w, `cs_active_decisions{action="ban",origin="CAPI",reason="http:scan"} 14737`)
 			fmt.Fprintln(w, `cs_alerts{kind="ip",reason="crowdsecurity/http-probing"} 861`)
+			fmt.Fprintln(w, `cs_appsec_reqs_total{appsec_engine="a",source="172.18.0.5"} 900`)
+			fmt.Fprintln(w, `cs_appsec_reqs_total{appsec_engine="a",source="172.18.0.6"} 100`)
+			fmt.Fprintln(w, `cs_appsec_block_total{appsec_engine="a",source="172.18.0.5"} 40`)
+			fmt.Fprintln(w, `cs_appsec_rule_hits{appsec_engine="a",rule_name="crowdsecurity/vpatch-env-access",source="172.18.0.5",type="inband"} 30`)
+			fmt.Fprintln(w, `cs_appsec_rule_hits{appsec_engine="a",rule_name="crowdsecurity/vpatch-env-access",source="172.18.0.6",type="inband"} 5`)
+			fmt.Fprintln(w, `cs_appsec_rule_hits{appsec_engine="a",rule_name="crowdsecurity/experimental-no-user-agent",source="172.18.0.5",type="outofband"} 44`)
 			fmt.Fprintf(w, "cs_machines_last_heartbeat_timestamp{machine=\"localhost\"} %d\n", time.Now().Unix())
 			fmt.Fprintf(w, "cs_machines_last_heartbeat_timestamp{machine=\"srvmail\"} %d\n", time.Now().Add(-time.Hour).Unix())
 		}
@@ -224,4 +230,12 @@ func TestHomelabSecurityAnswersDecisionsAndCounts(t *testing.T) {
 	require.Len(t, answer.Stats.Data.Alerts, 1)
 	assert.Equal(t, 861, answer.Stats.Data.Alerts[0].Count)
 	assert.Len(t, answer.Stats.Data.Machines, 2)
+
+	appsec := answer.Stats.Data.AppSec
+	assert.Equal(t, 1000, appsec.Requests, "summed over the bouncers that ask")
+	assert.Equal(t, 40, appsec.Blocked)
+	assert.Equal(t, []homelab.AppSecRule{
+		{Rule: "crowdsecurity/experimental-no-user-agent", Type: "outofband", Count: 44},
+		{Rule: "crowdsecurity/vpatch-env-access", Type: "inband", Count: 35},
+	}, appsec.Rules, "one row per rule and type, most hits first")
 }

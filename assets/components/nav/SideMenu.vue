@@ -1,5 +1,6 @@
 <template>
   <div v-if="ready" data-testid="side-menu" class="flex min-h-0 w-full flex-col">
+    <HomelabNavItems v-if="config.homelab" />
     <BeszelNavItem v-if="config.beszelMetrics" />
     <Carousel v-model="selectedCard" class="flex-1">
       <CarouselItem v-if="config.mode === 'k8s'" :title="$t('label.k8s-menu')" id="k8s">
@@ -43,6 +44,7 @@
 
 <script lang="ts" setup>
 import BeszelNavItem from "@/components/nav/BeszelNavItem.vue";
+import HomelabNavItems from "@/components/nav/HomelabNavItems.vue";
 const containerStore = useContainerStore();
 const { ready } = storeToRefs(containerStore);
 const route = useRoute();

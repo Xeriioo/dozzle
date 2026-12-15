@@ -45,6 +45,20 @@ declare module 'vue-router/auto-routes' {
       { all: ParamValue<false> },
       | never
     >,
+    '/alerts': RouteRecordInfo<
+      '/alerts',
+      '/alerts',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/backups': RouteRecordInfo<
+      '/backups',
+      '/backups',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
     '/cloud/search': RouteRecordInfo<
       '/cloud/search',
       '/cloud/search',
@@ -132,6 +146,27 @@ declare module 'vue-router/auto-routes' {
     '/notifications': RouteRecordInfo<
       '/notifications',
       '/notifications',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/overview': RouteRecordInfo<
+      '/overview',
+      '/overview',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/security': RouteRecordInfo<
+      '/security',
+      '/security',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/storage': RouteRecordInfo<
+      '/storage',
+      '/storage',
       Record<never, never>,
       Record<never, never>,
       | never
@@ -363,6 +398,46 @@ declare module 'vue-router/auto-routes' {
     'assets/pages/notifications.vue': {
       routes:
         | '/notifications'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'assets/pages/alerts.vue': {
+      routes:
+        | '/alerts'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'assets/pages/backups.vue': {
+      routes:
+        | '/backups'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'assets/pages/overview.vue': {
+      routes:
+        | '/overview'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'assets/pages/security.vue': {
+      routes:
+        | '/security'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'assets/pages/storage.vue': {
+      routes:
+        | '/storage'
       views:
         | never
       pathParamNames:

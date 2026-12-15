@@ -63,6 +63,23 @@ type CrowdSecStats struct {
 	// Each log processor's last heartbeat: a machine that stops reporting is an
 	// engine that stopped reading its logs.
 	Machines []MachineHeartbeat `json:"machines"`
+	// The AppSec component's counters, summed over engines and bouncers.
+	// Prometheus counters: totals since the LAPI container last started.
+	AppSec AppSecStats `json:"appsec"`
+}
+
+type AppSecStats struct {
+	Requests int          `json:"requests"`
+	Blocked  int          `json:"blocked"`
+	Rules    []AppSecRule `json:"rules"`
+}
+
+// AppSecRule is one rule's hits: a virtual patch, or a CRS rule once those run.
+// Type is inband (the request was judged before it went through) or outofband.
+type AppSecRule struct {
+	Rule  string `json:"rule"`
+	Type  string `json:"type"`
+	Count int    `json:"count"`
 }
 
 type DecisionCount struct {
@@ -135,7 +152,11 @@ func (c *CrowdSec) loadStats(ctx context.Context) (CrowdSecStats, error) {
 // parseCrowdSecMetrics picks the three gauges this console shows out of the
 // Prometheus text format. Everything else on the endpoint is skipped.
 func parseCrowdSecMetrics(body []byte) CrowdSecStats {
-	stats := CrowdSecStats{Active: []DecisionCount{}, Alerts: []AlertCount{}, Machines: []MachineHeartbeat{}}
+	stats := CrowdSecStats{
+		Active: []DecisionCount{}, Alerts: []AlertCount{}, Machines: []MachineHeartbeat{},
+		AppSec: AppSecStats{Rules: []AppSecRule{}},
+	}
+	rules := map[[2]string]int{}
 	scanner := bufio.NewScanner(bytes.NewReader(body))
 	scanner.Buffer(make([]byte, 64<<10), 1<<20)
 	for scanner.Scan() {
@@ -155,8 +176,24 @@ func parseCrowdSecMetrics(body []byte) CrowdSecStats {
 			stats.Machines = append(stats.Machines, MachineHeartbeat{
 				Name: labels["machine"], LastAt: time.Unix(int64(sec), int64(frac*1e9)).Truncate(time.Second),
 			})
+		case "cs_appsec_reqs_total":
+			stats.AppSec.Requests += int(value)
+		case "cs_appsec_block_total":
+			stats.AppSec.Blocked += int(value)
+		case "cs_appsec_rule_hits":
+			rules[[2]string{labels["rule_name"], labels["type"]}] += int(value)
 		}
 	}
+	for key, count := range rules {
+		stats.AppSec.Rules = append(stats.AppSec.Rules, AppSecRule{Rule: key[0], Type: key[1], Count: count})
+	}
+	sort.Slice(stats.AppSec.Rules, func(a, b int) bool {
+		ra, rb := stats.AppSec.Rules[a], stats.AppSec.Rules[b]
+		if ra.Count != rb.Count {
+			return ra.Count > rb.Count
+		}
+		return ra.Rule+ra.Type < rb.Rule+rb.Type
+	})
 	sort.SliceStable(stats.Alerts, func(a, b int) bool { return stats.Alerts[a].Count > stats.Alerts[b].Count })
 	sort.SliceStable(stats.Active, func(a, b int) bool { return stats.Active[a].Count > stats.Active[b].Count })
 	sort.SliceStable(stats.Machines, func(a, b int) bool { return stats.Machines[a].Name < stats.Machines[b].Name })
